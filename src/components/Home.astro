@@ -1,0 +1,241 @@
+---
+import { ChevronDownIcon } from '@primer/octicons-react';
+import { getCollection } from 'astro:content';
+import homeLight from '../assets/img/mirai_light.png';
+import homeDark from '../assets/img/mirai_conflict.png';
+import PostList from '../react/PostList';
+import SiteFooter from '../react/SiteFooter';
+
+interface Props {
+    initialBlogOpen?: boolean;
+}
+
+const { initialBlogOpen = false } = Astro.props;
+
+const allPosts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const recentPosts = allPosts.slice(0, 2);
+
+const fmt = (d: Date) =>
+    `${d.getFullYear()} / ${String(d.getMonth() + 1).padStart(2, '0')} / ${String(
+        d.getDate(),
+    ).padStart(2, '0')}`;
+
+const toPlain = (md: string) =>
+    md
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/[#>*`~_[\]()!-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+const postItems = allPosts.map((post) => {
+    const plain = toPlain(post.body ?? '');
+    const d = post.data.pubDate;
+    return {
+        slug: post.id,
+        title: post.data.title,
+        tags: post.data.tags,
+        dateLabel: fmt(d),
+        dateISO: d.toISOString(),
+        year: d.getFullYear(),
+        month: d.getMonth() + 1,
+        excerpt: plain.length > 90 ? `${plain.slice(0, 90)}…` : plain,
+        searchText: `${post.data.title} ${post.data.tags.join(' ')} ${plain}`.toLowerCase(),
+    };
+});
+
+function formatRelativeDate(date: Date): string {
+    const diffDays = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+    if (diffDays <= 0) return '今天';
+    if (diffDays === 1) return '昨天';
+    if (diffDays < 30) return `${diffDays} 天前`;
+    const diffMonths = Math.floor(diffDays / 30);
+    if (diffMonths < 12) return `${diffMonths} 个月前`;
+    return `${Math.floor(diffDays / 365)} 年前`;
+}
+---
+
+<div class="home-hero">
+    <img
+        class="home-bg home-bg--light"
+        src={homeLight.src}
+        alt=""
+        fetchpriority="high"
+        decoding="sync"
+        draggable={false}
+    />
+    <img
+        class="home-bg home-bg--dark"
+        src={homeDark.src}
+        alt=""
+        decoding="sync"
+        draggable={false}
+    />
+
+    <div class="home-stage">
+        <h1 class="home-title"><span>lijnn’s</span><span>blog!</span></h1>
+
+        {recentPosts.length > 0 && (
+            <section class="recent-posts" aria-label="最新动态">
+                <p class="recent-posts__label">最新动态</p>
+                {recentPosts.map((post) => (
+                    <a class="recent-card" href={`/blog/${post.id}`} title={post.data.title}>
+                        <span class="recent-card__title">{post.data.title}</span>
+                        <time
+                            class="recent-card__date"
+                            datetime={post.data.pubDate.toISOString()}
+                            data-relative-time
+                        >
+                            {formatRelativeDate(post.data.pubDate)}
+                        </time>
+                    </a>
+                ))}
+                <a
+                    href="/blog"
+                    class="home-more-btn"
+                    id="home-more-blog"
+                    aria-label="进入博客"
+                    title="进入博客"
+                >
+                    <ChevronDownIcon size={20} />
+                </a>
+            </section>
+        )}
+    </div>
+
+    <script>
+        const updateRelativeTimes = () => {
+            const now = Date.now();
+            document
+                .querySelectorAll<HTMLTimeElement>('time[data-relative-time]')
+                .forEach((el) => {
+                    const iso = el.getAttribute('datetime');
+                    if (!iso) return;
+                    const diffDays = Math.floor(
+                        (now - new Date(iso).getTime()) / 86_400_000,
+                    );
+                    if (diffDays <= 0) {
+                        el.textContent = '今天';
+                    } else if (diffDays === 1) {
+                        el.textContent = '昨天';
+                    } else if (diffDays < 30) {
+                        el.textContent = `${diffDays} 天前`;
+                    } else if (diffDays < 365) {
+                        el.textContent = `${Math.floor(diffDays / 30)} 个月前`;
+                    } else {
+                        el.textContent = `${Math.floor(diffDays / 365)} 年前`;
+                    }
+                });
+        };
+        updateRelativeTimes();
+        document.addEventListener('astro:page-load', updateRelativeTimes);
+
+        const w = window as Window & { __homeSheetBound?: boolean };
+        if (!w.__homeSheetBound) {
+            w.__homeSheetBound = true;
+
+            const setSheet = (open: boolean, push = true) => {
+                const sheet = document.getElementById('blog-sheet');
+                if (!sheet) return;
+                document.documentElement.setAttribute(
+                    'data-blog-open',
+                    open ? 'true' : 'false',
+                );
+                sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
+                if (open) sheet.scrollTop = 0;
+                document.title = open ? '博客 | lijnn' : "lijnn's blog";
+                const target = open ? '/blog' : '/';
+                if (push && window.location.pathname.replace(/\/+$/, '') !== target) {
+                    window.history.pushState({ blogOpen: open }, '', target);
+                }
+                window.dispatchEvent(
+                    new CustomEvent('blog-sheet-change', {
+                        detail: { path: target },
+                    }),
+                );
+            };
+
+            // 在捕获阶段拦截，避免 Astro ClientRouter 触发整页过渡导致闪烁
+            document.addEventListener(
+                'click',
+                (e) => {
+                    const sheet = document.getElementById('blog-sheet');
+                    if (!sheet) return;
+                    const anchor = (e.target as Element | null)?.closest('a');
+                    if (!anchor) return;
+                    const href = anchor.getAttribute('href');
+                    if (href === '/' || href === '/blog') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                        setSheet(href === '/blog', true);
+                    }
+                },
+                { capture: true },
+            );
+
+            // 首页向下滑动打开博客，博客顶部向上滑动返回首页
+            let wheelLock = false;
+            document.addEventListener(
+                'wheel',
+                (e) => {
+                    const sheet = document.getElementById('blog-sheet');
+                    if (!sheet || wheelLock) return;
+                    const isOpen =
+                        document.documentElement.getAttribute('data-blog-open') ===
+                        'true';
+                    if (!isOpen && e.deltaY > 24) {
+                        wheelLock = true;
+                        setSheet(true, true);
+                        setTimeout(() => (wheelLock = false), 550);
+                    } else if (isOpen && sheet.scrollTop <= 0 && e.deltaY < -24) {
+                        wheelLock = true;
+                        setSheet(false, true);
+                        setTimeout(() => (wheelLock = false), 550);
+                    }
+                },
+                { passive: true },
+            );
+
+            let touchY = 0;
+            document.addEventListener(
+                'touchstart',
+                (e) => {
+                    touchY = e.touches[0]?.clientY ?? 0;
+                },
+                { passive: true },
+            );
+            document.addEventListener(
+                'touchend',
+                (e) => {
+                    const sheet = document.getElementById('blog-sheet');
+                    if (!sheet) return;
+                    const endY = e.changedTouches[0]?.clientY ?? touchY;
+                    const dy = touchY - endY;
+                    const isOpen =
+                        document.documentElement.getAttribute('data-blog-open') ===
+                        'true';
+                    if (!isOpen && dy > 48) {
+                        setSheet(true, true);
+                    } else if (isOpen && sheet.scrollTop <= 0 && dy < -48) {
+                        setSheet(false, true);
+                    }
+                },
+                { passive: true },
+            );
+        }
+    </script>
+
+    <div
+        id="blog-sheet"
+        class="blog-sheet"
+        aria-hidden={initialBlogOpen ? 'false' : 'true'}
+    >
+        <div class="wrap page-content">
+            <PostList client:load posts={postItems} />
+        </div>
+        <SiteFooter />
+    </div>
+</div>

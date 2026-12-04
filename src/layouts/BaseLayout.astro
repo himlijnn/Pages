@@ -1,0 +1,109 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import { SITE } from '../config';
+import SiteHeader from '../react/SiteHeader';
+import SiteFooter from '../react/SiteFooter';
+import topbarLight from '../assets/img/mirai_light_topbar.png';
+import topbarDark from '../assets/img/mirai_conflict_topbar.png';
+
+interface Props {
+    title?: string;
+    description?: string;
+    isHome?: boolean;
+    initialBlogOpen?: boolean;
+    pageType?: 'home' | 'sub' | 'article';
+}
+
+const {
+    title,
+    description,
+    isHome = false,
+    initialBlogOpen = false,
+    pageType = isHome ? 'home' : 'sub',
+} = Astro.props;
+const pageTitle =
+    isHome && !initialBlogOpen
+        ? SITE.homeTitle
+        : title
+          ? `${title}${SITE.titleSuffix}`
+          : SITE.homeTitle;
+const pageDescription = description ?? SITE.homeTitle;
+---
+
+<!doctype html>
+<html
+    lang={SITE.lang}
+    data-home={isHome ? 'true' : 'false'}
+    data-page={pageType}
+    data-blog-open={initialBlogOpen ? 'true' : 'false'}
+    data-color-mode="light"
+    data-light-theme="light"
+    data-dark-theme="dark_dimmed"
+>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="generator" content={Astro.generator} />
+        <ClientRouter />
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
+        <link rel="icon" type="image/png" href="/favicon.png" />
+
+        <!-- 字体：Noto Sans / Noto Sans SC / Noto Sans Mono / Zilla Slab Highlight Bold -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Zilla+Slab+Highlight:wght@700&display=swap"
+        />
+
+        <script is:inline>
+            (function () {
+                try {
+                    var t = localStorage.getItem('theme');
+                    if (t !== 'light' && t !== 'dark') {
+                        t = window.matchMedia('(prefers-color-scheme: dark)').matches
+                            ? 'dark'
+                            : 'light';
+                    }
+                    var root = document.documentElement;
+                    root.setAttribute('data-color-mode', t);
+                    root.setAttribute('data-light-theme', 'light');
+                    root.setAttribute('data-dark-theme', 'dark_dimmed');
+                } catch (e) {
+                    /* ignore */
+                }
+            })();
+        </script>
+    </head>
+    <body>
+        <header
+            class="site-top"
+            transition:name="site-top"
+            transition:animate="none"
+        >
+            <img
+                class="topbar-bg topbar-bg--light"
+                src={topbarLight.src}
+                alt=""
+                decoding="sync"
+                draggable={false}
+            />
+            <img
+                class="topbar-bg topbar-bg--dark"
+                src={topbarDark.src}
+                alt=""
+                decoding="sync"
+                draggable={false}
+            />
+            <SiteHeader client:load transition:persist="site-header" />
+        </header>
+
+        <main id="content" class="site-main">
+            <slot />
+        </main>
+
+        {!isHome && <SiteFooter />}
+    </body>
+</html>

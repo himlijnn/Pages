@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+    title: string;
+    description?: string;
+    article?: boolean;
+}
+
+const { title, description, article = false } = Astro.props;
+---
+
+<BaseLayout
+    title={title}
+    description={description}
+    pageType={article ? 'article' : 'sub'}
+>
+    <div
+        class="wrap page-content"
+        transition:name={article ? 'page-article' : 'page-sheet'}
+        transition:animate="none"
+    >
+        <slot />
+    </div>
+</BaseLayout>

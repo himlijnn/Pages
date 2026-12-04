@@ -1,0 +1,31 @@
+---
+import { CalendarIcon } from '@primer/octicons-react';
+import PageShell from '../components/PageShell.astro';
+import { Content, frontmatter } from '../assets/about.md';
+
+const title = frontmatter.title ?? '关于';
+const description = frontmatter.description ?? "关于 lijnn's blog";
+const dateStr = frontmatter.pubDate
+    ? String(frontmatter.pubDate).slice(0, 10).replace(/-/g, ' / ')
+    : '';
+---
+
+<PageShell title={title} description={description} article={true}>
+    <article class="post-page">
+        <header class="post-page__head primer-enter">
+            <h1 class="post-page__title">{title}</h1>
+            {dateStr && (
+                <div class="post-page__meta">
+                    <span class="post-page__date">
+                        <CalendarIcon size={14} />
+                        <time datetime={String(frontmatter.pubDate)}>{dateStr}</time>
+                    </span>
+                </div>
+            )}
+        </header>
+
+        <div class="article-body markdown-body primer-enter" style="animation-delay: 60ms;">
+            <Content />
+        </div>
+    </article>
+</PageShell>

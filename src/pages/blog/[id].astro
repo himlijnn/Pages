@@ -1,0 +1,94 @@
+---
+import { getCollection, render } from 'astro:content';
+import { ArrowLeftIcon, ArrowRightIcon, CalendarIcon } from '@primer/octicons-react';
+import PageShell from '../../components/PageShell.astro';
+
+export async function getStaticPaths() {
+    const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+        (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+    );
+
+    return posts.map((post, idx) => ({
+        params: { id: post.id },
+        props: {
+            post,
+            prevPost: idx < posts.length - 1 ? posts[idx + 1] : null,
+            nextPost: idx > 0 ? posts[idx - 1] : null,
+        },
+    }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content } = await render(post);
+
+const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
+    post.data.pubDate.getMonth() + 1,
+).padStart(2, '0')} / ${String(post.data.pubDate.getDate()).padStart(2, '0')}`;
+---
+
+<PageShell title={post.data.title} description={post.data.description} article={true}>
+    <article class="post-page">
+        <a
+            class="post-page__back primer-enter"
+            href="/blog"
+            aria-label="返回博客"
+            title="返回博客"
+        >
+            <ArrowLeftIcon size={18} />
+        </a>
+
+        <header class="post-page__head primer-enter" style="animation-delay: 40ms;">
+            <h1 class="post-page__title">{post.data.title}</h1>
+            <div class="post-page__meta">
+                <span class="post-page__date">
+                    <CalendarIcon size={14} />
+                    <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
+                </span>
+                {post.data.tags.length > 0 && (
+                    <div class="post-page__tags">
+                        {post.data.tags.map((tag) => (
+                            <span class="primer-label">{tag}</span>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </header>
+
+        <div class="article-body markdown-body primer-enter" style="animation-delay: 80ms;">
+            <Content />
+        </div>
+
+        {(prevPost || nextPost) && (
+            <nav
+                class="post-page__pager primer-enter"
+                style="animation-delay: 120ms;"
+                aria-label="上下篇切换"
+            >
+                {prevPost ? (
+                    <a class="post-pager__card" href={`/blog/${prevPost.id}`}>
+                        <span class="post-pager__dir">
+                            <ArrowLeftIcon size={14} />
+                            <span>上一篇</span>
+                        </span>
+                        <span class="post-pager__title">{prevPost.data.title}</span>
+                    </a>
+                ) : (
+                    <span />
+                )}
+
+                {nextPost && (
+                    <a
+                        class="post-pager__card post-pager__card--next"
+                        href={`/blog/${nextPost.id}`}
+                    >
+                        <span class="post-pager__dir">
+                            <span>下一篇</span>
+                            <ArrowRightIcon size={14} />
+                        </span>
+                        <span class="post-pager__title">{nextPost.data.title}</span>
+                    </a>
+                )}
+            </nav>
+        )}
+    </article>
+</PageShell>

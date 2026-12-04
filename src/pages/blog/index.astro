@@ -1,0 +1,8 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Home from '../../components/Home.astro';
+---
+
+<BaseLayout title="博客" description="博客文章列表" isHome={true} initialBlogOpen={true}>
+    <Home initialBlogOpen={true} />
+</BaseLayout>
