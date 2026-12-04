@@ -234,7 +234,7 @@ function formatRelativeDate(date: Date): string {
         aria-hidden={initialBlogOpen ? 'false' : 'true'}
     >
         <div class="wrap page-content">
-            <PostList client:load posts={postItems} />
+            <PostList client:only="react" posts={postItems} />
         </div>
         <SiteFooter />
     </div>
