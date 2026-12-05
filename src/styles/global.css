@@ -12,19 +12,33 @@
     --fontStack-system: var(--font-sans);
     --fontStack-monospace: var(--font-mono);
 
-    /* 全站最小字号 1rem */
+    /* 字号体系：全局最小 1rem，其余对齐 Primer Product UI 规范 */
+    --text-body-size-large: 1rem;
     --text-body-size-medium: 1rem;
     --text-body-size-small: 1rem;
     --text-caption-size: 1rem;
     --text-codeBlock-size: 1rem;
     --text-codeInline-size: 1em;
+    --text-title-size-small: 1rem;
+    --text-title-size-medium: 1.25rem;
+    --text-title-size-large: 2rem;
+    --text-subtitle-size: 1.25rem;
 
     --bar-h: 103px;
-    --wrap: 1080px;
-    --space: clamp(16px, 4vw, 32px);
+    --wrap: 1012px;
+    --space: 32px;
     --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
     --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
     --card-border-hover: #356070;
+
+    /* 全站阴影参数集中管理 */
+    --shadow-topbar-h: 28px;
+    --shadow-topbar-color: rgba(0, 0, 0, 0.2);
+    --shadow-nav-indicator: 0 1px 4px rgba(0, 0, 0, 0.55);
+    --shadow-recent-card: 0 2px 10px rgba(0, 0, 0, 0.12);
+    --shadow-card-rest: var(--shadow-resting-small, 0 1px 0 rgba(31, 35, 40, 0.04));
+    --shadow-card-hover: var(--shadow-floating-small, 0 3px 12px rgba(31, 35, 40, 0.12));
+    --shadow-float-sm: var(--shadow-floating-small, 0 3px 12px rgba(31, 35, 40, 0.1));
 }
 
 html[data-color-mode='dark'] {
@@ -34,8 +48,19 @@ html[data-color-mode='dark'] {
 /* ---------- 主题切换与跨页 View Transitions ---------- */
 html::view-transition-old(root),
 html::view-transition-new(root) {
-    animation: none;
     mix-blend-mode: normal;
+}
+
+html:not([data-theme-anim])::view-transition-old(root) {
+    animation: none;
+}
+
+html:not([data-theme-anim])::view-transition-new(root) {
+    animation: vt-root-fade-in 0.26s var(--ease) both;
+}
+
+html[data-theme-anim]::view-transition-old(root) {
+    animation: none;
 }
 
 html[data-theme-anim]::view-transition-new(root) {
@@ -104,7 +129,17 @@ html::view-transition-old(page-article) {
 }
 
 :root:not([data-page='article'])::view-transition-old(page-article) {
-    animation: vt-article-out 0.42s var(--ease-out-quart) both;
+    animation: vt-article-fade-out 0.2s var(--ease) both;
+}
+
+@keyframes vt-root-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes vt-article-fade-out {
@@ -144,24 +179,24 @@ html::view-transition-old(page-article) {
 @keyframes vt-article-in {
     from {
         opacity: 0;
-        transform: translateX(48px);
+        transform: translate3d(0, 18px, 0);
     }
 
     to {
         opacity: 1;
-        transform: none;
+        transform: translate3d(0, 0, 0);
     }
 }
 
 @keyframes vt-article-out {
     from {
         opacity: 1;
-        transform: none;
+        transform: translate3d(0, 0, 0);
     }
 
     to {
         opacity: 0;
-        transform: translateX(48px);
+        transform: translate3d(0, 18px, 0);
     }
 }
 
@@ -182,6 +217,7 @@ html::view-transition-old(page-article) {
 }
 
 html {
+    overflow-x: clip;
     overflow-y: auto;
     scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
@@ -191,19 +227,20 @@ html {
 body {
     margin: 0;
     min-height: 100svh;
+    overflow-x: clip;
     display: flex;
     flex-direction: column;
     background-color: var(--bgColor-default);
     color: var(--fgColor-default);
     font-family: var(--font-sans);
+    font-size: var(--text-body-size-medium, 1rem);
     -webkit-font-smoothing: antialiased;
 }
 
-/* 首页单屏锁定，保留滚动条槽与子页对齐 */
-html[data-home='true'],
+/* 首页单屏锁定仅作用于 body，保留 html 的 overflow-y: auto + scrollbar-gutter: stable 防止返回博客时滚动条槽塌陷 */
 html[data-home='true'] body {
     height: 100svh;
-    overflow-y: hidden;
+    overflow: hidden;
 }
 
 code,
@@ -228,22 +265,47 @@ samp {
     right: 0;
     z-index: 50;
     height: var(--bar-h);
-    overflow: hidden;
 }
 
 html[data-home='true'] .site-top {
     background: transparent;
-    transition: box-shadow 0.2s ease;
 }
 
 html[data-home='false'] .site-top {
     background-color: var(--bgColor-default);
-    box-shadow: 0 0 25px 20px rgba(0, 0, 0, 0.2);
 }
 
-html[data-blog-open='true'] .site-top {
-    box-shadow: 0 0 25px 20px rgba(0, 0, 0, 0.2);
-    transition: box-shadow 0.32s ease 0.22s;
+/* 统一顶栏下方渐隐阴影：linear-gradient 保证左右两侧满宽不衰减，且跨文章/博客切换时不重新生成 */
+.site-top__shadow {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: var(--shadow-topbar-h);
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        var(--shadow-topbar-color) 0%,
+        color-mix(in srgb, var(--shadow-topbar-color) 77%, transparent) 15%,
+        color-mix(in srgb, var(--shadow-topbar-color) 55%, transparent) 30%,
+        color-mix(in srgb, var(--shadow-topbar-color) 35%, transparent) 45%,
+        color-mix(in srgb, var(--shadow-topbar-color) 19%, transparent) 60%,
+        color-mix(in srgb, var(--shadow-topbar-color) 8%, transparent) 75%,
+        color-mix(in srgb, var(--shadow-topbar-color) 1%, transparent) 90%,
+        transparent 100%
+    );
+    opacity: 0;
+    transition: opacity 0.24s cubic-bezier(0.61, 1, 0.88, 1);
+}
+
+html[data-home='false'] .site-top__shadow {
+    opacity: 1;
+    transition: none;
+}
+
+html[data-blog-open='true'] .site-top__shadow {
+    opacity: 1;
+    transition: opacity 0.3s cubic-bezier(0.61, 1, 0.88, 1) 0.18s;
 }
 
 /* topbar 底图：全站统一铺满 topbar 区域，随明暗模式切换 */
@@ -316,7 +378,7 @@ html[data-color-mode='dark'] .home-bg--dark {
     height: 2.5px;
     border-radius: 2px;
     background-color: #ffffff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    box-shadow: var(--shadow-nav-indicator);
     pointer-events: none;
     view-transition-name: nav-indicator;
     transition:
@@ -377,6 +439,7 @@ html[data-color-mode='dark'] .home-bg--dark {
     justify-content: center;
     padding: 0 var(--space);
     overflow: hidden;
+    touch-action: pan-y;
 }
 
 .home-bg {
@@ -414,6 +477,10 @@ html[data-color-mode='dark'] .home-bg--dark {
     text-shadow:
         0 2px 8px rgba(0, 0, 0, 0.28),
         0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.home-title > span {
+    white-space: nowrap;
 }
 
 /* 最近文章：两个小卡片竖向排列，宽度相同，位于底部（亚克力/毛玻璃效果） */
@@ -456,7 +523,7 @@ html[data-color-mode='dark'] .home-bg--dark {
     color: #ffffff;
     text-decoration: none;
     min-width: 0;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--shadow-recent-card);
     transform: translateY(0) translateZ(0);
     will-change: transform;
     transition:
@@ -533,6 +600,8 @@ html[data-color-mode='dark'] .home-bg--dark {
     display: flex;
     align-items: center;
     justify-content: center;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
     transition:
         transform 0.45s var(--ease-out-quart),
         opacity 0.35s ease;
@@ -540,14 +609,14 @@ html[data-color-mode='dark'] .home-bg--dark {
 }
 
 html[data-blog-open='true'] .home-stage {
-    transform: translateY(-48px);
+    transform: translate3d(0, -48px, 0);
     opacity: 0;
     pointer-events: none;
 }
 
-/* ---------- 博客展开面板（从下方滑入，覆盖在首页大图上方） ---------- */
+/* ---------- 博客展开面板（从下方滑入，覆盖在首页大图上方；相对于 .home-hero 定位以与关于页共享同一容器宽度） ---------- */
 .blog-sheet {
-    position: fixed;
+    position: absolute;
     top: calc(var(--bar-h) - 1px);
     left: 0;
     right: 0;
@@ -556,15 +625,16 @@ html[data-blog-open='true'] .home-stage {
     display: flex;
     flex-direction: column;
     background-color: var(--bgColor-default);
-    font-size: var(--text-body-size-medium, 0.875rem);
+    font-size: var(--text-body-size-medium, 1rem);
     overflow-y: auto;
-    scrollbar-gutter: stable;
     overscroll-behavior: contain;
-    transform: translateY(100%);
+    contain: layout paint;
+    backface-visibility: hidden;
+    transform: translate3d(0, 100%, 0);
     visibility: hidden;
     transition:
-        transform 0.52s var(--ease-out-quart),
-        visibility 0s linear 0.52s;
+        transform 0.48s var(--ease-out-quart),
+        visibility 0s linear 0.48s;
     will-change: transform;
 }
 
@@ -573,10 +643,10 @@ html[data-blog-open='true'] .home-stage {
 }
 
 html[data-blog-open='true'] .blog-sheet {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
     visibility: visible;
     transition:
-        transform 0.52s var(--ease-out-quart),
+        transform 0.48s var(--ease-out-quart),
         visibility 0s linear 0s;
 }
 
@@ -597,6 +667,13 @@ html[data-blog-open='true'] .blog-sheet {
     animation: primer-fade-up 0.36s var(--ease-out-quart) both;
 }
 
+@supports (view-transition-name: none) {
+    /* 文章页已有 vt-article-in 视图过渡，避免子元素重复动画导致快照错位抽搐 */
+    html[data-page='article'] .primer-enter {
+        animation: none;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .primer-enter {
         animation: none;
@@ -607,13 +684,18 @@ html[data-blog-open='true'] .blog-sheet {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: var(--wrap);
+    max-width: 50rem;
+    margin-inline: auto;
 }
 
 .blog__header {
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.blog__header [class*='CounterLabel'] {
+    font-size: 1rem;
 }
 
 .blog__title {
@@ -628,6 +710,12 @@ html[data-blog-open='true'] .blog-sheet {
     align-items: center;
     flex-wrap: nowrap;
     gap: 12px;
+    font-size: 1rem;
+}
+
+.blog__controls button,
+.blog__controls input {
+    font-size: 1rem;
 }
 
 .blog__controls > :first-child {
@@ -669,20 +757,25 @@ html[data-blog-open='true'] .blog-sheet {
 }
 
 .blog__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    column-count: 2;
+    column-gap: 16px;
+    padding-top: 4px;
+    margin-top: -4px;
 }
 
 .blog-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    width: 100%;
+    margin-bottom: 16px;
     padding: 16px;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
     background-color: var(--bgColor-default);
     border: 1px solid var(--borderColor-default);
     border-radius: var(--borderRadius-medium, 6px);
-    box-shadow: var(--shadow-resting-small, 0 1px 0 rgba(31, 35, 40, 0.04));
+    box-shadow: var(--shadow-card-rest);
     color: var(--fgColor-default);
     text-decoration: none;
     transition:
@@ -691,10 +784,19 @@ html[data-blog-open='true'] .blog-sheet {
         box-shadow 0.18s ease;
 }
 
+.blog-card__cover {
+    width: 100%;
+    aspect-ratio: 4 / 1;
+    object-fit: cover;
+    display: block;
+    border-radius: calc(var(--borderRadius-medium, 6px) - 2px);
+    background-color: var(--bgColor-muted);
+}
+
 .blog-card:hover,
 .blog-card:focus-visible {
     border-color: var(--card-border-hover);
-    box-shadow: var(--shadow-floating-small, 0 3px 12px rgba(31, 35, 40, 0.12));
+    box-shadow: var(--shadow-card-hover);
     translate: 0 -3px;
 }
 
@@ -726,6 +828,7 @@ html[data-blog-open='true'] .blog-sheet {
     color: var(--fgColor-muted);
     font-size: 1rem;
     line-height: var(--text-body-lineHeight-medium, 1.5);
+    min-height: 1.5em;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
@@ -736,6 +839,10 @@ html[data-blog-open='true'] .blog-sheet {
     display: flex;
     justify-content: center;
     padding-block: 4px 16px;
+}
+
+.blog__pager * {
+    font-size: 1rem;
 }
 
 .blog__empty {
@@ -827,15 +934,66 @@ html[data-blog-open='true'] .blog-sheet {
     color: var(--fgColor-muted);
 }
 
-@media (max-width: 1024px) {
-    .blog__grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ---------- Primer 响应式多端布局（544 / 768 / 1012 / 1280） ---------- */
+/* .blog 与 .post-page（关于/文章）全端共用同一套 X 轴宽度与 Y 轴起点坐标 */
+.blog,
+.post-page {
+    position: relative;
+    max-width: 50rem;
+    margin-inline: auto;
+}
+
+.page-content {
+    padding-block: 57px 48px;
+}
+
+html[data-home='false'] .page-content {
+    padding-top: calc(var(--bar-h) + 56px);
+}
+
+/* 笔记本 / 小桌面（1012px - 1279px） */
+@media (max-width: 1279px) {
+    :root {
+        --space: clamp(28px, 5vw, 48px);
     }
 }
 
-@media (max-width: 640px) {
+/* 平板 / 方屏窗口（768px - 1011px） */
+@media (max-width: 1011px) {
+    :root {
+        --space: clamp(24px, 5vw, 48px);
+    }
+
+    .blog,
+    .post-page {
+        max-width: 46rem;
+    }
+}
+
+/* 大屏手机 / 竖屏小平板（544px - 767px） */
+@media (max-width: 767px) {
+    :root {
+        --space: clamp(22px, 5vw, 36px);
+    }
+
+    .blog,
+    .post-page {
+        max-width: 100%;
+    }
+
     .blog__grid {
-        grid-template-columns: 1fr;
+        column-count: 1;
+    }
+}
+
+/* 小屏手机（< 544px，Primer sm） */
+@media (max-width: 543px) {
+    :root {
+        --space: 22px;
+    }
+
+    .site-top__nav {
+        padding-inline: 22px;
     }
 
     .blog__controls {
@@ -843,21 +1001,7 @@ html[data-blog-open='true'] .blog-sheet {
     }
 }
 
-.page-content {
-    padding-block: 56px 48px;
-}
-
-html[data-home='false'] .page-content {
-    padding-top: calc(var(--bar-h) + 56px);
-}
-
 /* ---------- 博客详情页（Primer UI 规范） ---------- */
-.post-page {
-    position: relative;
-    max-width: 48rem;
-    margin-inline: auto;
-}
-
 .post-page__back {
     position: absolute;
     left: -60px;
@@ -872,7 +1016,7 @@ html[data-home='false'] .page-content {
     background-color: var(--bgColor-default);
     color: var(--fgColor-default);
     text-decoration: none;
-    box-shadow: var(--shadow-resting-small, 0 1px 0 rgba(31, 35, 40, 0.04));
+    box-shadow: var(--shadow-card-rest);
     transition:
         translate 0.18s var(--ease),
         border-color 0.15s ease,
@@ -884,7 +1028,7 @@ html[data-home='false'] .page-content {
 .post-page__back:focus-visible {
     border-color: var(--card-border-hover);
     color: var(--card-border-hover);
-    box-shadow: var(--shadow-floating-small, 0 3px 12px rgba(31, 35, 40, 0.1));
+    box-shadow: var(--shadow-float-sm);
     translate: -2px 0;
 }
 
@@ -944,11 +1088,11 @@ html[data-home='false'] .page-content {
     line-height: 1.5;
 }
 
-/* GitHub Markdown 正文排版（参考 github-markdown-css，基准字号略放大至 1.0625rem） */
+/* GitHub Markdown 正文排版（最小字号 1rem，标题阶梯对齐 Primer Product UI） */
 .article-body,
 .markdown-body {
     color: var(--fgColor-default);
-    font-size: 1.0625rem;
+    font-size: var(--text-body-size-medium, 1rem);
     line-height: 1.6;
     word-wrap: break-word;
 }
@@ -974,23 +1118,30 @@ html[data-home='false'] .page-content {
 }
 
 .markdown-body h1 {
-    font-size: 2em;
+    font-size: var(--text-title-size-large, 2rem);
     padding-bottom: 0.3em;
     border-bottom: 1px solid var(--borderColor-muted);
 }
 
 .markdown-body h2 {
-    font-size: 1.5em;
+    font-size: 1.5rem;
     padding-bottom: 0.3em;
     border-bottom: 1px solid var(--borderColor-muted);
 }
 
 .markdown-body h3 {
-    font-size: 1.25em;
+    font-size: var(--text-title-size-medium, 1.25rem);
 }
 
-.markdown-body h4 {
-    font-size: 1em;
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+    font-size: var(--text-title-size-small, 1rem);
+    line-height: 1.5;
+}
+
+.markdown-body h6 {
+    color: var(--fgColor-muted);
 }
 
 .markdown-body p,
@@ -1197,7 +1348,7 @@ html[data-color-mode='dark'] .astro-code span {
 
 .post-pager__card:hover {
     border-color: var(--card-border-hover);
-    box-shadow: var(--shadow-floating-small, 0 3px 12px rgba(31, 35, 40, 0.1));
+    box-shadow: var(--shadow-float-sm);
     transform: translateY(-2px);
 }
 
@@ -1218,7 +1369,7 @@ html[data-color-mode='dark'] .astro-code span {
     max-width: 100%;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
     .post-page__pager {
         grid-template-columns: 1fr;
     }

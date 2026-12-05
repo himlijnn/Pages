@@ -4,7 +4,7 @@ export const SITE = {
     /** 子页标题后缀 */
     titleSuffix: ' | lijnn',
     /** 部署地址 */
-    url: '',
+    url: 'https://lijnn.fyi',
     /** 页面语言 */
     lang: 'zh-CN',
 } as const;

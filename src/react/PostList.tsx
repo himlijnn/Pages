@@ -1,6 +1,5 @@
 import {
     CounterLabel,
-    Label,
     Pagination,
     SegmentedControl,
     TextInput,
@@ -14,6 +13,7 @@ export interface PostItem {
     dateLabel: string;
     dateISO: string;
     tags: string[];
+    cover?: string;
     excerpt: string;
     searchText: string;
     year: number;
@@ -24,7 +24,7 @@ interface Props {
     posts: PostItem[];
 }
 
-const PER_PAGE = 9;
+const PER_PAGE = 12;
 type ViewMode = 'card' | 'toc';
 
 export default function PostList({ posts }: Props) {
@@ -135,6 +135,14 @@ export default function PostList({ posts }: Props) {
                                     style={{ animationDelay: `${idx * 35}ms` }}
                                     href={`/blog/${p.slug}`}
                                 >
+                                    {p.cover && (
+                                        <img
+                                            className="blog-card__cover"
+                                            src={p.cover}
+                                            alt=""
+                                            loading="lazy"
+                                        />
+                                    )}
                                     <h3 className="blog-card__title">{p.title}</h3>
                                     <p className="blog-card__meta">
                                         <span className="blog-card__date">
@@ -144,13 +152,13 @@ export default function PostList({ posts }: Props) {
                                             </time>
                                         </span>
                                         {p.tags.map((t) => (
-                                            <Label key={t} variant="secondary">
+                                            <span key={t} className="primer-label">
                                                 {t}
-                                            </Label>
+                                            </span>
                                         ))}
                                     </p>
                                     <p className="blog-card__excerpt">
-                                        {p.excerpt}
+                                        {p.excerpt || '\u00A0'}
                                     </p>
                                 </a>
                             ))}

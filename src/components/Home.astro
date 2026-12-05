@@ -23,15 +23,29 @@ const fmt = (d: Date) =>
         d.getDate(),
     ).padStart(2, '0')}`;
 
+const extractCover = (md: string): string | undefined => {
+    const body = md.replace(/```[\s\S]*?```/g, ' ');
+    const mdMatch = body.match(/!\[[^\]]*\]\(\s*([^\s)]+)(?:\s+["'][^"']*["'])?\s*\)/);
+    if (mdMatch?.[1]) return mdMatch[1];
+    const htmlMatch = body.match(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i);
+    return htmlMatch?.[1];
+};
+
 const toPlain = (md: string) =>
     md
         .replace(/```[\s\S]*?```/g, ' ')
-        .replace(/[#>*`~_[\]()!-]/g, ' ')
+        .replace(/^\s*>.*$/gm, '')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/<img\b[^>]*>/gi, ' ')
+        .replace(/^#{1,6}\s+/gm, '')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/[`*~_#|-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 
 const postItems = allPosts.map((post) => {
-    const plain = toPlain(post.body ?? '');
+    const rawBody = post.body ?? '';
+    const plain = toPlain(rawBody);
     const d = post.data.pubDate;
     return {
         slug: post.id,
@@ -41,7 +55,8 @@ const postItems = allPosts.map((post) => {
         dateISO: d.toISOString(),
         year: d.getFullYear(),
         month: d.getMonth() + 1,
-        excerpt: plain.length > 90 ? `${plain.slice(0, 90)}…` : plain,
+        cover: extractCover(rawBody),
+        excerpt: plain.length > 180 ? `${plain.slice(0, 180)}…` : plain,
         searchText: `${post.data.title} ${post.data.tags.join(' ')} ${plain}`.toLowerCase(),
     };
 });
@@ -234,7 +249,7 @@ function formatRelativeDate(date: Date): string {
         aria-hidden={initialBlogOpen ? 'false' : 'true'}
     >
         <div class="wrap page-content">
-            <PostList client:only="react" posts={postItems} />
+            <PostList client:load posts={postItems} />
         </div>
         <SiteFooter />
     </div>
