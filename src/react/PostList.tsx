@@ -34,6 +34,8 @@ export default function PostList({ posts }: Props) {
     const pointerStartYRef = useRef<number | null>(null);
     const draggingRef = useRef(false);
     const scrollLockUntilRef = useRef(0);
+    const viewReadyRef = useRef(false);
+    const scrollRestoredRef = useRef(false);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -44,7 +46,26 @@ export default function PostList({ posts }: Props) {
         } else if (qView === 'list' || saved === 'card') {
             setViewMode('card');
         }
+        viewReadyRef.current = true;
     }, []);
+
+    useEffect(() => {
+        if (!viewReadyRef.current || scrollRestoredRef.current) return;
+        const savedScroll = sessionStorage.getItem('blog-sheet-scroll');
+        if (savedScroll === null) {
+            scrollRestoredRef.current = true;
+            return;
+        }
+        const top = Number(savedScroll);
+        const sheet = document.getElementById('blog-sheet');
+        if (!sheet || !Number.isFinite(top)) return;
+        const rafId = requestAnimationFrame(() => {
+            sheet.scrollTop = top;
+            sessionStorage.removeItem('blog-sheet-scroll');
+            scrollRestoredRef.current = true;
+        });
+        return () => cancelAnimationFrame(rafId);
+    }, [viewMode]);
 
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();

@@ -151,6 +151,28 @@ function formatRelativeDate(date: Date): string {
         updateRelativeTimes();
         document.addEventListener('astro:page-load', updateRelativeTimes);
 
+        const syncSheetScroll = () => {
+            const path = window.location.pathname.replace(/\/+$/, '') || '/';
+            if (path === '/') {
+                sessionStorage.removeItem('blog-sheet-scroll');
+                return;
+            }
+            const sheet = document.getElementById('blog-sheet');
+            const saved = sessionStorage.getItem('blog-sheet-scroll');
+            if (
+                sheet &&
+                saved !== null &&
+                document.documentElement.getAttribute('data-blog-open') === 'true'
+            ) {
+                const top = Number(saved);
+                if (Number.isFinite(top) && top > 0) {
+                    sheet.scrollTop = top;
+                }
+            }
+        };
+        syncSheetScroll();
+        document.addEventListener('astro:page-load', syncSheetScroll);
+
         const w = window as Window & { __homeSheetBound?: boolean };
         if (!w.__homeSheetBound) {
             w.__homeSheetBound = true;
@@ -158,12 +180,17 @@ function formatRelativeDate(date: Date): string {
             const setSheet = (open: boolean, push = true) => {
                 const sheet = document.getElementById('blog-sheet');
                 if (!sheet) return;
+                if (open && sheet.scrollTop !== 0) {
+                    sheet.scrollTop = 0;
+                }
+                if (open) {
+                    sessionStorage.removeItem('blog-sheet-scroll');
+                }
                 document.documentElement.setAttribute(
                     'data-blog-open',
                     open ? 'true' : 'false',
                 );
                 sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-                if (open) sheet.scrollTop = 0;
                 document.title = open ? '博客 | lijnn' : "lijnn's blog";
                 const target = open ? '/blogs' : '/';
                 if (push && window.location.pathname.replace(/\/+$/, '') !== target) {
@@ -185,6 +212,10 @@ function formatRelativeDate(date: Date): string {
                     const anchor = (e.target as Element | null)?.closest('a');
                     if (!anchor) return;
                     const href = anchor.getAttribute('href');
+                    if (href && href.startsWith('/blogs/') && sheet.contains(anchor)) {
+                        sessionStorage.setItem('blog-sheet-scroll', String(sheet.scrollTop));
+                        return;
+                    }
                     if (href === '/' || href === '/blogs') {
                         e.preventDefault();
                         e.stopPropagation();

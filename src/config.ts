@@ -1,6 +1,6 @@
 export const SITE = {
     /** 首页标题 */
-    homeTitle: "lijnn's blog",
+    homeTitle: "lijnn's blog!",
     /** 子页标题后缀 */
     titleSuffix: ' | lijnn',
     /** 部署地址 */

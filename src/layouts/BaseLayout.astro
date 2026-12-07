@@ -52,7 +52,7 @@ const pageDescription = description ?? SITE.homeTitle;
         <meta name="description" content={pageDescription} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="alternate icon" type="image/png" href="/favicon.png" />
-        <link rel="sitemap" href="/sitemap-index.xml" />
+        <link rel="sitemap" href="/sitemap.xml" />
 
         <!-- 字体：Noto Sans / Noto Sans SC / Noto Sans Mono / Zilla Slab Highlight Bold -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -86,24 +86,29 @@ const pageDescription = description ?? SITE.homeTitle;
             class="site-top"
             transition:name="site-top"
             transition:animate="none"
+            transition:persist="site-top"
         >
             <img
                 class="topbar-bg topbar-bg--light"
                 src={topbarLight.src}
                 alt=""
-                decoding="async"
+                decoding="sync"
                 draggable={false}
             />
             <img
                 class="topbar-bg topbar-bg--dark"
                 src={topbarDark.src}
                 alt=""
-                decoding="async"
+                decoding="sync"
                 draggable={false}
             />
-            <SiteHeader client:load transition:persist="site-header" />
-            <div class="site-top__shadow" transition:persist="site-top-shadow" aria-hidden="true" />
+            <SiteHeader client:load />
         </header>
+        <div
+            class="site-top__shadow"
+            transition:persist="site-top-shadow"
+            aria-hidden="true"
+        />
 
         <main id="content" class="site-main">
             <slot />

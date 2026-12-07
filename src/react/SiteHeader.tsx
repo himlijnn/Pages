@@ -52,6 +52,8 @@ export default function SiteHeader() {
     const indicatorRef = useRef<HTMLSpanElement>(null);
     const mountedRef = useRef(false);
     const skipCssTransitionRef = useRef(false);
+    const activeHrefRef = useRef('');
+    activeHrefRef.current = activeHref;
 
     useEffect(() => {
         setActiveHref(getActiveNavHref(window.location.pathname));
@@ -69,8 +71,22 @@ export default function SiteHeader() {
             if (detail?.path) setActiveHref(getActiveNavHref(detail.path));
         };
         const onAfterSwap = () => {
+            const nextHref = getActiveNavHref(window.location.pathname);
+            const ind = indicatorRef.current;
+            const nextEl = nextHref ? itemRefs.current[nextHref] : null;
+            if (ind && nextEl) {
+                const nextRect = {
+                    left: nextEl.offsetLeft,
+                    width: nextEl.offsetWidth,
+                };
+                ind.style.transition = 'none';
+                ind.style.width = `${nextRect.width}px`;
+                ind.style.transform = `translate3d(${nextRect.left}px, 0, 0)`;
+                ind.style.opacity = '1';
+                window.__navIndicatorRect = nextRect;
+            }
             skipCssTransitionRef.current = true;
-            setActiveHref(getActiveNavHref(window.location.pathname));
+            setActiveHref(nextHref);
             setMode(getMode());
         };
         const onThemeChange = (ev: Event) => {
@@ -106,17 +122,17 @@ export default function SiteHeader() {
         const applyPos = (rect: { left: number; width: number }, animate: boolean) => {
             ind.style.transition = animate ? '' : 'none';
             ind.style.width = `${rect.width}px`;
-            ind.style.transform = `translateX(${rect.left}px)`;
+            ind.style.transform = `translate3d(${rect.left}px, 0, 0)`;
             ind.style.opacity = '1';
         };
 
         const prev = window.__navIndicatorRect;
+        let rafId = 0;
         if (!mountedRef.current) {
             mountedRef.current = true;
             if (prev && (prev.left !== target.left || prev.width !== target.width)) {
                 applyPos(prev, false);
-                void ind.offsetWidth;
-                applyPos(target, true);
+                rafId = requestAnimationFrame(() => applyPos(target, true));
             } else {
                 applyPos(target, false);
                 void ind.offsetWidth;
@@ -128,17 +144,28 @@ export default function SiteHeader() {
             void ind.offsetWidth;
             ind.style.transition = '';
         } else {
-            applyPos(target, true);
+            rafId = requestAnimationFrame(() => applyPos(target, true));
         }
         window.__navIndicatorRect = target;
+        return () => {
+            if (rafId) cancelAnimationFrame(rafId);
+        };
+    }, [activeHref]);
 
-        const onResize = () => {
+    useEffect(() => {
+        const updateCurrentPos = () => {
+            const ind = indicatorRef.current;
+            const activeEl = itemRefs.current[activeHrefRef.current];
+            if (!ind || !activeEl) return;
             const resized = {
                 left: activeEl.offsetLeft,
                 width: activeEl.offsetWidth,
             };
             window.__navIndicatorRect = resized;
-            applyPos(resized, false);
+            ind.style.transition = 'none';
+            ind.style.width = `${resized.width}px`;
+            ind.style.transform = `translate3d(${resized.left}px, 0, 0)`;
+            ind.style.opacity = '1';
         };
         let firstRo = true;
         const ro = new ResizeObserver(() => {
@@ -146,15 +173,15 @@ export default function SiteHeader() {
                 firstRo = false;
                 return;
             }
-            onResize();
+            updateCurrentPos();
         });
         if (linksRef.current) ro.observe(linksRef.current);
-        window.addEventListener('resize', onResize);
+        window.addEventListener('resize', updateCurrentPos);
         return () => {
             ro.disconnect();
-            window.removeEventListener('resize', onResize);
+            window.removeEventListener('resize', updateCurrentPos);
         };
-    }, [activeHref]);
+    }, []);
 
     return (
         <ThemeProvider colorMode={mode} nightScheme="dark_dimmed">

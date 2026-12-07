@@ -1,11 +1,7 @@
 ---
-import { getCollection, render } from 'astro:content';
-import { ArrowLeftIcon, ArrowRightIcon, CalendarIcon } from '@primer/octicons-react';
-import PageShell from '../../components/PageShell.astro';
-import ArticleToc from '../../react/ArticleToc';
-import { resolveBlogCover, resolveBlogHtmlAssets } from '../../utils/blogCover';
+import { getCollection } from 'astro:content';
+import ArticlePage from '../../components/ArticlePage.astro';
 import { isBlogHidden } from '../../utils/blogVisibility';
-import { getTagTone } from '../../utils/tagTone';
 
 export async function getStaticPaths() {
     const now = new Date();
@@ -42,92 +38,6 @@ export async function getStaticPaths() {
 }
 
 const { post, prevPost, nextPost } = Astro.props;
-const { Content, headings } = await render(post);
-const coverSrc = resolveBlogCover(post.id, post.data.cover);
-const renderedHtml = post.rendered?.html
-    ? resolveBlogHtmlAssets(post.id, post.rendered.html)
-    : null;
-
-const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
-    post.data.pubDate.getMonth() + 1,
-).padStart(2, '0')} / ${String(post.data.pubDate.getDate()).padStart(2, '0')}`;
 ---
 
-<PageShell title={post.data.title} description={post.data.description} article={true}>
-    <article class="post-page">
-        <a
-            class="post-page__back"
-            href="/blogs"
-            aria-label="返回博客"
-            title="返回博客"
-        >
-            <ArrowLeftIcon size={18} />
-        </a>
-
-        <header class="post-page__head primer-enter" style="animation-delay: 40ms;">
-            <h1 class="post-page__title">{post.data.title}</h1>
-            {coverSrc && (
-                <img
-                    class="post-page__cover"
-                    src={coverSrc}
-                    alt={post.data.title}
-                    decoding="async"
-                />
-            )}
-            <div class="post-page__meta">
-                <span class="post-page__date">
-                    <CalendarIcon size={14} />
-                    <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
-                </span>
-                {post.data.tags.length > 0 && (
-                    <div class="post-page__tags">
-                        {post.data.tags.map((tag) => (
-                            <span class={`primer-label primer-label--${getTagTone(tag)}`}>
-                                {tag}
-                            </span>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </header>
-
-        <div class="article-body markdown-body primer-enter" style="animation-delay: 80ms;">
-            {renderedHtml !== null ? <Fragment set:html={renderedHtml} /> : <Content />}
-        </div>
-
-        <ArticleToc client:load headings={headings} />
-
-        {(prevPost || nextPost) && (
-            <nav
-                class="post-page__pager primer-enter"
-                style="animation-delay: 120ms;"
-                aria-label="上下篇切换"
-            >
-                {prevPost ? (
-                    <a class="post-pager__card" href={`/blogs/${prevPost.id}`}>
-                        <span class="post-pager__dir">
-                            <ArrowLeftIcon size={14} />
-                            <span>Prev</span>
-                        </span>
-                        <span class="post-pager__title">{prevPost.data.title}</span>
-                    </a>
-                ) : (
-                    <span />
-                )}
-
-                {nextPost && (
-                    <a
-                        class="post-pager__card post-pager__card--next"
-                        href={`/blogs/${nextPost.id}`}
-                    >
-                        <span class="post-pager__dir">
-                            <span>Next</span>
-                            <ArrowRightIcon size={14} />
-                        </span>
-                        <span class="post-pager__title">{nextPost.data.title}</span>
-                    </a>
-                )}
-            </nav>
-        )}
-    </article>
-</PageShell>
+<ArticlePage post={post} prevPost={prevPost} nextPost={nextPost} />

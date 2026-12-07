@@ -1,7 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
-import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import remarkEmoji from 'remark-emoji';
 import rehypeKatex from 'rehype-katex';
@@ -18,7 +17,7 @@ export default defineConfig({
         prefetchAll: true,
         defaultStrategy: 'viewport',
     },
-    integrations: [react(), sitemap()],
+    integrations: [react()],
     markdown: {
         remarkPlugins: [remarkMathCodeblock, remarkMath, remarkEmoji],
         rehypePlugins: [

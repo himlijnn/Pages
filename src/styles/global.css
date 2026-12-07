@@ -95,7 +95,7 @@ html::view-transition-group(site-top) {
 
 html::view-transition-group(nav-indicator) {
     z-index: 5;
-    animation-duration: 0.42s;
+    animation-duration: 0.38s;
     animation-timing-function: var(--ease-out-quart);
 }
 
@@ -107,12 +107,11 @@ html::view-transition-new(nav-indicator) {
     animation: none;
 }
 
-html::view-transition-old(site-top) {
-    display: none;
-}
-
+html::view-transition-old(site-top),
 html::view-transition-new(site-top) {
+    mix-blend-mode: normal;
     animation: none;
+    opacity: 1;
 }
 
 html::view-transition-old(page-sheet),
@@ -269,22 +268,17 @@ samp {
     right: 0;
     z-index: 50;
     height: var(--bar-h);
-}
-
-html[data-home='true'] .site-top {
-    background: transparent;
-}
-
-html[data-home='false'] .site-top {
     background-color: var(--bgColor-default);
+    overflow: hidden;
 }
 
 /* 统一顶栏下方渐隐阴影：linear-gradient 保证左右两侧满宽不衰减，且跨文章/博客切换时不重新生成 */
 .site-top__shadow {
-    position: absolute;
-    top: 100%;
+    position: fixed;
+    top: var(--bar-h);
     left: 0;
     right: 0;
+    z-index: 49;
     height: var(--shadow-topbar-h);
     pointer-events: none;
     background: linear-gradient(
@@ -304,7 +298,6 @@ html[data-home='false'] .site-top {
 
 html[data-home='false'] .site-top__shadow {
     opacity: 1;
-    transition: none;
 }
 
 html[data-blog-open='true'] .site-top__shadow {
@@ -386,8 +379,8 @@ html[data-color-mode='dark'] .home-bg--dark {
     pointer-events: none;
     view-transition-name: nav-indicator;
     transition:
-        transform 0.38s var(--ease-out-quart),
-        width 0.38s var(--ease-out-quart),
+        transform 0.36s var(--ease-out-quart),
+        width 0.36s var(--ease-out-quart),
         opacity 0.15s ease;
     will-change: transform, width;
 }
@@ -646,13 +639,11 @@ html[data-blog-open='true'] .home-stage {
     overflow-y: auto;
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
-    contain: layout paint;
+    -webkit-overflow-scrolling: touch;
     backface-visibility: hidden;
     transform: translate3d(0, 100%, 0);
-    visibility: hidden;
-    transition:
-        transform 0.48s var(--ease-out-quart),
-        visibility 0s linear 0.48s;
+    pointer-events: none;
+    transition: transform 0.48s var(--ease-out-quart);
     will-change: transform;
 }
 
@@ -662,10 +653,8 @@ html[data-blog-open='true'] .home-stage {
 
 html[data-blog-open='true'] .blog-sheet {
     transform: translate3d(0, 0, 0);
-    visibility: visible;
-    transition:
-        transform 0.48s var(--ease-out-quart),
-        visibility 0s linear 0s;
+    pointer-events: auto;
+    transition: transform 0.48s var(--ease-out-quart);
 }
 
 /* ---------- 博客列表（Primer UI 规范 + 轻量淡入） ---------- */
