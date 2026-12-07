@@ -1,6 +1,12 @@
-### 简介
+<div class="profile-card" align="center">
+    <img class="profile-card__avatar" src="./avatar.png" alt="himlijnn" width="48" height="48" decoding="async" />
+    <div class="profile-card__info">
+        <div class="profile-card__handle">himlijnn</div>
+        <div class="profile-card__name">lijnn</div>
+    </div>
+</div>
 
-李津（lijnn）；自由职业者，现居中国大陆。
+李津；自由职业者，现居中国大陆。
 
 本站是基于 Astro 搭建的静态网站，由 Cloudflare Pages 提供服务。
 
@@ -9,8 +15,7 @@
 >
 > 若认为以上用途构成侵权，请联系 lijnn 删除相关内容。
 
-### 我的 SMS
-
+## 我的 SMS
 
 <img class="social-icon" src="https://cdn.jsdelivr.net/npm/@primer/octicons/build/svg/mark-github-16.svg" alt="" />GitHub　[himlijnn (lijnn)](https://github.com/himlijnn)
 
@@ -18,8 +23,7 @@
 
 <img class="social-icon" src="https://cdn.simpleicons.org/bilibili/1f2328" alt="" />Bilibili　[李李李津](https://space.bilibili.com/3690975071308586)
 
-### 联系我
-
+## 联系我
 
 <img class="social-icon" src="https://cdn.jsdelivr.net/npm/@primer/octicons/build/svg/mail-16.svg" alt="" />Email　me@lijnn.fyi
 

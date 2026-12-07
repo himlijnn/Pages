@@ -18,6 +18,6 @@ export interface NavItem {
 
 export const NAV: readonly NavItem[] = [
     { label: '首页', href: '/' },
-    { label: '博客', href: '/blog', matchPrefix: true },
+    { label: '博客', href: '/blogs', matchPrefix: true },
     { label: '关于', href: '/about' },
 ];

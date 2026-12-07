@@ -2,24 +2,51 @@
 import { getCollection, render } from 'astro:content';
 import { ArrowLeftIcon, ArrowRightIcon, CalendarIcon } from '@primer/octicons-react';
 import PageShell from '../../components/PageShell.astro';
+import ArticleToc from '../../react/ArticleToc';
+import { resolveBlogCover, resolveBlogHtmlAssets } from '../../utils/blogCover';
+import { isBlogHidden } from '../../utils/blogVisibility';
+import { getTagTone } from '../../utils/tagTone';
 
 export async function getStaticPaths() {
-    const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-        (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-    );
+    const now = new Date();
+    const visiblePosts = (
+        await getCollection('blogs', (entry) => !isBlogHidden(entry, now))
+    ).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-    return posts.map((post, idx) => ({
-        params: { id: post.id },
-        props: {
-            post,
-            prevPost: idx < posts.length - 1 ? posts[idx + 1] : null,
-            nextPost: idx > 0 ? posts[idx - 1] : null,
-        },
-    }));
+    const visibleIndex = new Map(visiblePosts.map((p, idx) => [p.id, idx]));
+
+    const renderablePosts = await getCollection('blogs', (entry) => {
+        if (entry.id === 'about') return false;
+        if (import.meta.env.DEV) return true;
+        if (entry.data.draft) return false;
+        if (entry.data.hidden_until === 'date' && now.getTime() < entry.data.pubDate.getTime()) {
+            return false;
+        }
+        return true;
+    });
+
+    return renderablePosts.map((post) => {
+        const idx = visibleIndex.get(post.id);
+        return {
+            params: { id: post.id },
+            props: {
+                post,
+                prevPost:
+                    idx !== undefined && idx < visiblePosts.length - 1
+                        ? visiblePosts[idx + 1]
+                        : null,
+                nextPost: idx !== undefined && idx > 0 ? visiblePosts[idx - 1] : null,
+            },
+        };
+    });
 }
 
 const { post, prevPost, nextPost } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const coverSrc = resolveBlogCover(post.id, post.data.cover);
+const renderedHtml = post.rendered?.html
+    ? resolveBlogHtmlAssets(post.id, post.rendered.html)
+    : null;
 
 const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
     post.data.pubDate.getMonth() + 1,
@@ -29,8 +56,8 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
 <PageShell title={post.data.title} description={post.data.description} article={true}>
     <article class="post-page">
         <a
-            class="post-page__back primer-enter"
-            href="/blog"
+            class="post-page__back"
+            href="/blogs"
             aria-label="返回博客"
             title="返回博客"
         >
@@ -39,6 +66,14 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
 
         <header class="post-page__head primer-enter" style="animation-delay: 40ms;">
             <h1 class="post-page__title">{post.data.title}</h1>
+            {coverSrc && (
+                <img
+                    class="post-page__cover"
+                    src={coverSrc}
+                    alt={post.data.title}
+                    decoding="async"
+                />
+            )}
             <div class="post-page__meta">
                 <span class="post-page__date">
                     <CalendarIcon size={14} />
@@ -47,7 +82,9 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
                 {post.data.tags.length > 0 && (
                     <div class="post-page__tags">
                         {post.data.tags.map((tag) => (
-                            <span class="primer-label">{tag}</span>
+                            <span class={`primer-label primer-label--${getTagTone(tag)}`}>
+                                {tag}
+                            </span>
                         ))}
                     </div>
                 )}
@@ -55,8 +92,10 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
         </header>
 
         <div class="article-body markdown-body primer-enter" style="animation-delay: 80ms;">
-            <Content />
+            {renderedHtml !== null ? <Fragment set:html={renderedHtml} /> : <Content />}
         </div>
+
+        <ArticleToc client:load headings={headings} />
 
         {(prevPost || nextPost) && (
             <nav
@@ -65,10 +104,10 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
                 aria-label="上下篇切换"
             >
                 {prevPost ? (
-                    <a class="post-pager__card" href={`/blog/${prevPost.id}`}>
+                    <a class="post-pager__card" href={`/blogs/${prevPost.id}`}>
                         <span class="post-pager__dir">
                             <ArrowLeftIcon size={14} />
-                            <span>上一篇</span>
+                            <span>Prev</span>
                         </span>
                         <span class="post-pager__title">{prevPost.data.title}</span>
                     </a>
@@ -79,10 +118,10 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
                 {nextPost && (
                     <a
                         class="post-pager__card post-pager__card--next"
-                        href={`/blog/${nextPost.id}`}
+                        href={`/blogs/${nextPost.id}`}
                     >
                         <span class="post-pager__dir">
-                            <span>下一篇</span>
+                            <span>Next</span>
                             <ArrowRightIcon size={14} />
                         </span>
                         <span class="post-pager__title">{nextPost.data.title}</span>

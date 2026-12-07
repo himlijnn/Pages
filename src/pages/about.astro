@@ -1,31 +1,48 @@
 ---
+import { getEntry, render } from 'astro:content';
 import { CalendarIcon } from '@primer/octicons-react';
 import PageShell from '../components/PageShell.astro';
-import { Content, frontmatter } from '../assets/about.md';
+import { resolveBlogCover, resolveBlogHtmlAssets } from '../utils/blogCover';
 
-const title = frontmatter.title ?? '关于';
-const description = frontmatter.description ?? "关于 lijnn's blog";
-const dateStr = frontmatter.pubDate
-    ? String(frontmatter.pubDate).slice(0, 10).replace(/-/g, ' / ')
-    : '';
+const aboutPost = await getEntry('blogs', 'about');
+if (!aboutPost) {
+    throw new Error('Missing "about" entry in bloglist.json');
+}
+
+const { Content } = await render(aboutPost);
+const renderedHtml = aboutPost.rendered?.html
+    ? resolveBlogHtmlAssets(aboutPost.id, aboutPost.rendered.html)
+    : null;
+const title = aboutPost.data.title;
+const description = aboutPost.data.description ?? "关于 lijnn's blog";
+const coverSrc = resolveBlogCover(aboutPost.id, aboutPost.data.cover);
+const dateStr = `${aboutPost.data.pubDate.getFullYear()} / ${String(
+    aboutPost.data.pubDate.getMonth() + 1,
+).padStart(2, '0')} / ${String(aboutPost.data.pubDate.getDate()).padStart(2, '0')}`;
 ---
 
 <PageShell title={title} description={description} article={true}>
     <article class="post-page">
         <header class="post-page__head primer-enter">
             <h1 class="post-page__title">{title}</h1>
-            {dateStr && (
-                <div class="post-page__meta">
-                    <span class="post-page__date">
-                        <CalendarIcon size={14} />
-                        <time datetime={String(frontmatter.pubDate)}>{dateStr}</time>
-                    </span>
-                </div>
+            {coverSrc && (
+                <img
+                    class="post-page__cover"
+                    src={coverSrc}
+                    alt={title}
+                    decoding="async"
+                />
             )}
+            <div class="post-page__meta">
+                <span class="post-page__date">
+                    <CalendarIcon size={14} />
+                    <time datetime={aboutPost.data.pubDate.toISOString()}>{dateStr}</time>
+                </span>
+            </div>
         </header>
 
         <div class="article-body markdown-body primer-enter" style="animation-delay: 60ms;">
-            <Content />
+            {renderedHtml !== null ? <Fragment set:html={renderedHtml} /> : <Content />}
         </div>
     </article>
 </PageShell>

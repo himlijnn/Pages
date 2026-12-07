@@ -5,6 +5,8 @@ import homeLight from '../assets/img/mirai_light.png';
 import homeDark from '../assets/img/mirai_conflict.png';
 import PostList from '../react/PostList';
 import SiteFooter from '../react/SiteFooter';
+import { resolveBlogCover } from '../utils/blogCover';
+import { isBlogHidden } from '../utils/blogVisibility';
 
 interface Props {
     initialBlogOpen?: boolean;
@@ -12,7 +14,7 @@ interface Props {
 
 const { initialBlogOpen = false } = Astro.props;
 
-const allPosts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+const allPosts = (await getCollection('blogs', (entry) => !isBlogHidden(entry))).sort(
     (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 
@@ -22,14 +24,6 @@ const fmt = (d: Date) =>
     `${d.getFullYear()} / ${String(d.getMonth() + 1).padStart(2, '0')} / ${String(
         d.getDate(),
     ).padStart(2, '0')}`;
-
-const extractCover = (md: string): string | undefined => {
-    const body = md.replace(/```[\s\S]*?```/g, ' ');
-    const mdMatch = body.match(/!\[[^\]]*\]\(\s*([^\s)]+)(?:\s+["'][^"']*["'])?\s*\)/);
-    if (mdMatch?.[1]) return mdMatch[1];
-    const htmlMatch = body.match(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/i);
-    return htmlMatch?.[1];
-};
 
 const toPlain = (md: string) =>
     md
@@ -55,7 +49,7 @@ const postItems = allPosts.map((post) => {
         dateISO: d.toISOString(),
         year: d.getFullYear(),
         month: d.getMonth() + 1,
-        cover: extractCover(rawBody),
+        cover: resolveBlogCover(post.id, post.data.cover),
         excerpt: plain.length > 180 ? `${plain.slice(0, 180)}…` : plain,
         searchText: `${post.data.title} ${post.data.tags.join(' ')} ${plain}`.toLowerCase(),
     };
@@ -96,7 +90,7 @@ function formatRelativeDate(date: Date): string {
             <section class="recent-posts" aria-label="最新动态">
                 <p class="recent-posts__label">最新动态</p>
                 {recentPosts.map((post) => (
-                    <a class="recent-card" href={`/blog/${post.id}`} title={post.data.title}>
+                    <a class="recent-card" href={`/blogs/${post.id}`} title={post.data.title}>
                         <span class="recent-card__title">{post.data.title}</span>
                         <time
                             class="recent-card__date"
@@ -108,7 +102,7 @@ function formatRelativeDate(date: Date): string {
                     </a>
                 ))}
                 <a
-                    href="/blog"
+                    href="/blogs"
                     class="home-more-btn"
                     id="home-more-blog"
                     aria-label="进入博客"
@@ -161,7 +155,7 @@ function formatRelativeDate(date: Date): string {
                 sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
                 if (open) sheet.scrollTop = 0;
                 document.title = open ? '博客 | lijnn' : "lijnn's blog";
-                const target = open ? '/blog' : '/';
+                const target = open ? '/blogs' : '/';
                 if (push && window.location.pathname.replace(/\/+$/, '') !== target) {
                     window.history.pushState({ blogOpen: open }, '', target);
                 }
@@ -181,11 +175,11 @@ function formatRelativeDate(date: Date): string {
                     const anchor = (e.target as Element | null)?.closest('a');
                     if (!anchor) return;
                     const href = anchor.getAttribute('href');
-                    if (href === '/' || href === '/blog') {
+                    if (href === '/' || href === '/blogs') {
                         e.preventDefault();
                         e.stopPropagation();
                         e.stopImmediatePropagation();
-                        setSheet(href === '/blog', true);
+                        setSheet(href === '/blogs', true);
                     }
                 },
                 { capture: true },

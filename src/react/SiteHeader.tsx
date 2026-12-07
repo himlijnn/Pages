@@ -30,7 +30,7 @@ function setBlogSheetState(open: boolean, push = true): void {
     }
     document.title = open ? `博客${SITE.titleSuffix}` : SITE.homeTitle;
     if (push) {
-        const target = open ? '/blog' : '/';
+        const target = open ? '/blogs' : '/';
         if (normalizePath(window.location.pathname) !== target) {
             window.history.pushState({ blogOpen: open }, '', target);
         }
@@ -61,7 +61,7 @@ export default function SiteHeader() {
             const p = normalizePath(window.location.pathname);
             setActiveHref(getActiveNavHref(p));
             if (document.getElementById('blog-sheet')) {
-                setBlogSheetState(p === '/blog', false);
+                setBlogSheetState(p === '/blogs', false);
             }
         };
         const onSheetChange = (ev: Event) => {

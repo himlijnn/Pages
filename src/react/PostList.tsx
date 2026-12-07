@@ -1,11 +1,11 @@
 import {
     CounterLabel,
-    Pagination,
     SegmentedControl,
     TextInput,
 } from '@primer/react';
 import { CalendarIcon, SearchIcon } from '@primer/octicons-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getTagTone } from '../utils/tagTone';
 
 export interface PostItem {
     slug: string;
@@ -24,13 +24,16 @@ interface Props {
     posts: PostItem[];
 }
 
-const PER_PAGE = 12;
 type ViewMode = 'card' | 'toc';
 
 export default function PostList({ posts }: Props) {
     const [viewMode, setViewMode] = useState<ViewMode>('card');
     const [query, setQuery] = useState('');
-    const [page, setPage] = useState(1);
+    const [activeStopIdx, setActiveStopIdx] = useState(0);
+    const railRef = useRef<HTMLDivElement>(null);
+    const pointerStartYRef = useRef<number | null>(null);
+    const draggingRef = useRef(false);
+    const scrollLockUntilRef = useRef(0);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -52,13 +55,6 @@ export default function PostList({ posts }: Props) {
         );
     }, [posts, query]);
 
-    const pageCount = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-    const safePage = Math.min(page, pageCount);
-    const pagePosts = filtered.slice(
-        (safePage - 1) * PER_PAGE,
-        safePage * PER_PAGE,
-    );
-
     const yearGroups = useMemo(() => {
         const yearMap = new Map<number, Map<number, PostItem[]>>();
         for (const p of filtered) {
@@ -75,6 +71,89 @@ export default function PostList({ posts }: Props) {
             }));
     }, [filtered]);
 
+    const timelineStops = useMemo(
+        () =>
+            yearGroups.flatMap(({ year, months }) =>
+                months.map(([month]) => ({
+                    key: `${year}-${month}`,
+                    year,
+                    month,
+                })),
+            ),
+        [yearGroups],
+    );
+
+    const safeStopIdx = Math.min(
+        activeStopIdx,
+        Math.max(0, timelineStops.length - 1),
+    );
+
+    const jumpToStop = useCallback(
+        (idx: number, smooth = true) => {
+            const clamped = Math.max(0, Math.min(idx, timelineStops.length - 1));
+            const stop = timelineStops[clamped];
+            if (!stop) return;
+            scrollLockUntilRef.current = smooth ? Date.now() + 700 : 0;
+            setActiveStopIdx(clamped);
+            const target = document.getElementById(`ym-${stop.key}`);
+            if (!target) return;
+            const sheet = document.getElementById('blog-sheet');
+            const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
+            if (sheet && document.documentElement.getAttribute('data-blog-open') === 'true') {
+                const top =
+                    sheet.scrollTop +
+                    (target.getBoundingClientRect().top - sheet.getBoundingClientRect().top) -
+                    20;
+                sheet.scrollTo({ top: Math.max(0, top), behavior });
+            } else {
+                const top = window.scrollY + target.getBoundingClientRect().top - 123;
+                window.scrollTo({ top: Math.max(0, top), behavior });
+            }
+        },
+        [timelineStops],
+    );
+
+    useEffect(() => {
+        if (viewMode !== 'toc' || timelineStops.length === 0) return;
+        const onScroll = () => {
+            if (draggingRef.current || Date.now() < scrollLockUntilRef.current) return;
+            const sheet = document.getElementById('blog-sheet');
+            const anchorY = sheet ? sheet.getBoundingClientRect().top + 96 : 160;
+            let bestIdx = 0;
+            for (let i = 0; i < timelineStops.length; i++) {
+                const el = document.getElementById(`ym-${timelineStops[i].key}`);
+                if (!el) continue;
+                if (el.getBoundingClientRect().top <= anchorY) {
+                    bestIdx = i;
+                } else {
+                    break;
+                }
+            }
+            setActiveStopIdx(bestIdx);
+        };
+        const sheet = document.getElementById('blog-sheet');
+        sheet?.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            sheet?.removeEventListener('scroll', onScroll);
+            window.removeEventListener('scroll', onScroll);
+        };
+    }, [viewMode, timelineStops]);
+
+    const pickIdxFromPointerY = useCallback(
+        (clientY: number) => {
+            const rail = railRef.current;
+            if (!rail || timelineStops.length <= 1) return 0;
+            const rect = rail.getBoundingClientRect();
+            const ratio = Math.max(
+                0,
+                Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)),
+            );
+            return Math.round(ratio * (timelineStops.length - 1));
+        },
+        [timelineStops.length],
+    );
+
     return (
         <div className="blog">
                 <div className="blog__header">
@@ -88,7 +167,6 @@ export default function PostList({ posts }: Props) {
                         onChange={(idx) => {
                             const next: ViewMode = idx === 0 ? 'card' : 'toc';
                             setViewMode(next);
-                            setPage(1);
                             try {
                                 sessionStorage.setItem('blog-view', next);
                             } catch {
@@ -111,9 +189,8 @@ export default function PostList({ posts }: Props) {
                                 value={query}
                                 onChange={(e) => {
                                     setQuery(e.target.value);
-                                    setPage(1);
                                 }}
-                                placeholder="搜索标题、正文或标签…"
+                                placeholder="搜索标题或内容…"
                                 aria-label="搜索博客"
                                 block
                             />
@@ -123,17 +200,16 @@ export default function PostList({ posts }: Props) {
 
                 {filtered.length === 0 ? (
                     <div className="blog__empty">
-                        <p>没有匹配的博客，换个关键词试试。</p>
+                        <p>这里什么也没有</p>
                     </div>
                 ) : viewMode === 'card' ? (
-                    <>
-                        <div className="blog__grid" key={`grid-${safePage}-${query}`}>
-                            {pagePosts.map((p, idx) => (
+                    <div className="blog__grid" key={`grid-${query}`}>
+                        {filtered.map((p, idx) => (
                                 <a
                                     key={p.slug}
                                     className="blog-card primer-enter"
                                     style={{ animationDelay: `${idx * 35}ms` }}
-                                    href={`/blog/${p.slug}`}
+                                    href={`/blogs/${p.slug}`}
                                 >
                                     {p.cover && (
                                         <img
@@ -153,65 +229,158 @@ export default function PostList({ posts }: Props) {
                                             </time>
                                         </span>
                                         {p.tags.map((t) => (
-                                            <span key={t} className="primer-label">
+                                            <span
+                                                key={t}
+                                                className={`primer-label primer-label--${getTagTone(t)}`}
+                                            >
                                                 {t}
                                             </span>
                                         ))}
                                     </p>
-                                    <p className="blog-card__excerpt">
-                                        {p.excerpt || '\u00A0'}
-                                    </p>
+                                    {p.excerpt && (
+                                        <p className="blog-card__excerpt">
+                                            {p.excerpt}
+                                        </p>
+                                    )}
                                 </a>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="timeline-layout" key={`toc-${query}`}>
+                        <div className="blog__toc">
+                            {yearGroups.map(({ year, months }) => (
+                                <section key={year} className="blog__toc-year-group">
+                                    <h3 className="blog__toc-year">
+                                        <span
+                                            className="timeline-node timeline-node--year"
+                                            aria-hidden="true"
+                                        />
+                                        <span>{year} 年</span>
+                                    </h3>
+                                    <div className="blog__toc-months">
+                                        {months.map(([month, list]) => (
+                                            <div
+                                                key={month}
+                                                id={`ym-${year}-${month}`}
+                                                className="blog__toc-group"
+                                            >
+                                                <h4 className="blog__toc-month">
+                                                    <span
+                                                        className="timeline-node timeline-node--month"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span>{month} 月</span>
+                                                </h4>
+                                                <ul className="blog__toc-list">
+                                                    {list.map((p) => (
+                                                        <li key={p.slug}>
+                                                            <a
+                                                                className="blog__toc-link"
+                                                                href={`/blogs/${p.slug}`}
+                                                            >
+                                                                <span className="blog__toc-title">
+                                                                    {p.title}
+                                                                </span>
+                                                                <time
+                                                                    className="blog__toc-date"
+                                                                    dateTime={p.dateISO}
+                                                                >
+                                                                    {p.dateLabel.replace(/^\d{4}\s*\/\s*/, '')}
+                                                                </time>
+                                                            </a>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
                             ))}
                         </div>
-                        {pageCount > 1 && (
-                            <div className="blog__pager">
-                                <Pagination
-                                    pageCount={pageCount}
-                                    currentPage={safePage}
-                                    onPageChange={(_, n) => setPage(n)}
-                                />
-                            </div>
-                        )}
-                    </>
-                ) : (
-                    <div className="blog__toc" key={`toc-${query}`}>
-                        {yearGroups.map(({ year, months }, yIdx) => (
-                            <section
-                                key={year}
-                                className="blog__toc-year-group primer-enter"
-                                style={{ animationDelay: `${yIdx * 45}ms` }}
+
+                        {timelineStops.length > 1 && (
+                            <aside
+                                className="timeline-scrubber"
+                                aria-label="时间线年月滑条"
                             >
-                                <h3 className="blog__toc-year">{year} 年</h3>
-                                <div className="blog__toc-months">
-                                    {months.map(([month, list]) => (
-                                        <div key={month} className="blog__toc-group">
-                                            <h4 className="blog__toc-month">{month} 月</h4>
-                                            <ul className="blog__toc-list">
-                                                {list.map((p) => (
-                                                    <li key={p.slug}>
-                                                        <a
-                                                            className="blog__toc-link"
-                                                            href={`/blog/${p.slug}`}
-                                                        >
-                                                            <span className="blog__toc-title">
-                                                                {p.title}
-                                                            </span>
-                                                            <time
-                                                                className="blog__toc-date"
-                                                                dateTime={p.dateISO}
-                                                            >
-                                                                {p.dateLabel}
-                                                            </time>
-                                                        </a>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    ))}
+                                <div className="timeline-scrubber__current">
+                                    {timelineStops[safeStopIdx]?.year} 年{' '}
+                                    {timelineStops[safeStopIdx]?.month} 月
                                 </div>
-                            </section>
-                        ))}
+
+                                <input
+                                    type="range"
+                                    className="timeline-scrubber__range"
+                                    min={0}
+                                    max={timelineStops.length - 1}
+                                    step={1}
+                                    value={safeStopIdx}
+                                    aria-label="拖动选择年月"
+                                    onChange={(e) => jumpToStop(Number(e.target.value))}
+                                />
+
+                                <div
+                                    ref={railRef}
+                                    className="timeline-scrubber__rail"
+                                    onPointerDown={(e) => {
+                                        pointerStartYRef.current = e.clientY;
+                                        draggingRef.current = false;
+                                    }}
+                                    onPointerMove={(e) => {
+                                        if (pointerStartYRef.current === null) return;
+                                        if (
+                                            !draggingRef.current &&
+                                            Math.abs(e.clientY - pointerStartYRef.current) > 4
+                                        ) {
+                                            draggingRef.current = true;
+                                            (e.currentTarget as HTMLElement).setPointerCapture(
+                                                e.pointerId,
+                                            );
+                                        }
+                                        if (draggingRef.current) {
+                                            jumpToStop(pickIdxFromPointerY(e.clientY), false);
+                                        }
+                                    }}
+                                    onPointerUp={(e) => {
+                                        if (
+                                            !draggingRef.current &&
+                                            !(e.target as Element | null)?.closest(
+                                                '.timeline-scrubber__tick',
+                                            )
+                                        ) {
+                                            jumpToStop(pickIdxFromPointerY(e.clientY), true);
+                                        }
+                                        pointerStartYRef.current = null;
+                                        draggingRef.current = false;
+                                    }}
+                                    onPointerCancel={() => {
+                                        pointerStartYRef.current = null;
+                                        draggingRef.current = false;
+                                    }}
+                                >
+                                    {timelineStops.map((stop, idx) => {
+                                        const isNewYear =
+                                            idx === 0 ||
+                                            timelineStops[idx - 1]?.year !== stop.year;
+                                        return (
+                                            <button
+                                                key={stop.key}
+                                                type="button"
+                                                className={`timeline-scrubber__tick${idx === safeStopIdx ? ' is-active' : ''}${isNewYear ? ' is-year' : ''}`}
+                                                onClick={() => jumpToStop(idx)}
+                                                title={`${stop.year} 年 ${stop.month} 月`}
+                                            >
+                                                <span className="timeline-scrubber__label">
+                                                    {isNewYear
+                                                        ? `${stop.year}.${String(stop.month).padStart(2, '0')}`
+                                                        : `${stop.month} 月`}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </aside>
+                        )}
                     </div>
                 )}
         </div>
