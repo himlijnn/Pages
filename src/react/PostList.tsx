@@ -246,7 +246,7 @@ export default function PostList({ posts }: Props) {
                         ))}
                     </div>
                 ) : (
-                    <div className="timeline-layout" key={`toc-${query}`}>
+                    <div className="timeline-layout primer-enter" key={`toc-${query}`}>
                         <div className="blog__toc">
                             {yearGroups.map(({ year, months }) => (
                                 <section key={year} className="blog__toc-year-group">
