@@ -64,7 +64,14 @@ html:not([data-theme-anim])::view-transition-old(root) {
 }
 
 html:not([data-theme-anim])::view-transition-new(root) {
-    animation: vt-root-fade-in 0.26s var(--ease) both;
+    animation: vt-root-fade-in 0.18s var(--ease) both;
+}
+
+@media (max-width: 767px), (hover: none) {
+    html:not([data-theme-anim])::view-transition-old(root),
+    html:not([data-theme-anim])::view-transition-new(root) {
+        animation: none;
+    }
 }
 
 html[data-theme-anim]::view-transition-old(root) {
@@ -672,15 +679,17 @@ html[data-blog-open='true'] .blog-sheet {
 @keyframes primer-fade-up {
     from {
         opacity: 0;
+        transform: translate3d(0, 8px, 0);
     }
 
     to {
         opacity: 1;
+        transform: translate3d(0, 0, 0);
     }
 }
 
 .primer-enter {
-    animation: primer-fade-up 0.2s ease both;
+    animation: primer-fade-up 0.26s var(--ease) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

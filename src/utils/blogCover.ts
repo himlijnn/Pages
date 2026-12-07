@@ -1,13 +1,20 @@
-const blogImages = import.meta.glob<{ default: { src: string } }>(
+import type { ImageMetadata } from 'astro';
+
+const blogImages = import.meta.glob<{ default: ImageMetadata }>(
     '../assets/blogs/**/*.{png,jpg,jpeg,webp,avif,svg,gif}',
     { eager: true },
 );
 
-/** 根据文章 id 与相对路径解析文章目录内的图片资源 */
-export function resolveBlogAsset(id: string, relPath: string): string | undefined {
+/** 根据文章 id 与相对路径获取图片元数据 */
+export function getBlogAssetMeta(id: string, relPath: string): ImageMetadata | undefined {
     const clean = relPath.replace(/^\.\//, '').replace(/^\/+/, '');
     const key = `../assets/blogs/${id}/${clean}`;
-    return blogImages[key]?.default?.src;
+    return blogImages[key]?.default;
+}
+
+/** 根据文章 id 与相对路径解析文章目录内的图片资源 */
+export function resolveBlogAsset(id: string, relPath: string): string | undefined {
+    return getBlogAssetMeta(id, relPath)?.src;
 }
 
 /** 根据文章 id 与 cover 配置解析封面图片地址 */

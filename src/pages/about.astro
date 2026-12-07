@@ -1,8 +1,9 @@
 ---
 import { getEntry, render } from 'astro:content';
+import { getImage } from 'astro:assets';
 import { CalendarIcon } from '@primer/octicons-react';
 import PageShell from '../components/PageShell.astro';
-import { resolveBlogCover, resolveBlogHtmlAssets } from '../utils/blogCover';
+import { getBlogAssetMeta, resolveBlogCover, resolveBlogHtmlAssets } from '../utils/blogCover';
 
 const aboutPost = await getEntry('blogs', 'about');
 if (!aboutPost) {
@@ -10,9 +11,16 @@ if (!aboutPost) {
 }
 
 const { Content } = await render(aboutPost);
-const renderedHtml = aboutPost.rendered?.html
+const avatarMeta = getBlogAssetMeta(aboutPost.id, 'avatar.png');
+const optimizedAvatar = avatarMeta
+    ? await getImage({ src: avatarMeta, width: 192, height: 192, format: 'webp', quality: 100 })
+    : null;
+let renderedHtml = aboutPost.rendered?.html
     ? resolveBlogHtmlAssets(aboutPost.id, aboutPost.rendered.html)
     : null;
+if (renderedHtml && avatarMeta && optimizedAvatar) {
+    renderedHtml = renderedHtml.replace(avatarMeta.src, optimizedAvatar.src);
+}
 const title = aboutPost.data.title;
 const description = aboutPost.data.description ?? "关于 lijnn's blog";
 const coverSrc = resolveBlogCover(aboutPost.id, aboutPost.data.cover);
