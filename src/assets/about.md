@@ -12,7 +12,7 @@
 ### 我的 SMS
 
 
-<img class="social-icon" src="https://cdn.simpleicons.org/github/1f2328" alt="" />GitHub　[himlijnn (lijnn)](https://github.com/himlijnn)
+<img class="social-icon" src="https://cdn.jsdelivr.net/npm/@primer/octicons/build/svg/mark-github-16.svg" alt="" />GitHub　[himlijnn (lijnn)](https://github.com/himlijnn)
 
 <img class="social-icon" src="https://cdn.simpleicons.org/x/1f2328" alt="" />X　[himlijnn (lijnn)](https://x.com/himlijnn)
 
@@ -21,6 +21,6 @@
 ### 联系我
 
 
-<img class="social-icon" src="https://api.iconify.design/octicon/mail-16.svg?color=%231f2328" alt="" />Email　me@lijnn.fyi
+<img class="social-icon" src="https://cdn.jsdelivr.net/npm/@primer/octicons/build/svg/mail-16.svg" alt="" />Email　me@lijnn.fyi
 
 <img class="social-icon" src="https://cdn.simpleicons.org/qq/1f2328" alt="" />QQ　3174273367

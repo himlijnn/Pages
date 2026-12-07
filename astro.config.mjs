@@ -7,6 +7,10 @@ import rehypeGithubAlerts from './src/plugins/rehype-github-alerts.mjs';
 // https://astro.build/config
 export default defineConfig({
     site: 'https://lijnn.fyi',
+    prefetch: {
+        prefetchAll: true,
+        defaultStrategy: 'viewport',
+    },
     integrations: [react(), sitemap()],
     markdown: {
         rehypePlugins: [rehypeGithubAlerts],

@@ -141,6 +141,7 @@ export default function PostList({ posts }: Props) {
                                             src={p.cover}
                                             alt=""
                                             loading="lazy"
+                                            decoding="async"
                                         />
                                     )}
                                     <h3 className="blog-card__title">{p.title}</h3>
