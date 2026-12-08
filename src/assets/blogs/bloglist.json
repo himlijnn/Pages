@@ -41,6 +41,20 @@
             "cover": true
         },
         {
+            "id": "gemini-trial",
+            "title": "尝试订阅制 AI 五天后，我打算再续一个月",
+            "date": [
+                2026,
+                12,
+                8
+            ],
+            "tags": [
+                "AI",
+                "杂谈"
+            ],
+            "cover": false
+        },
+        {
             "id": "2026summary",
             "title": "2026 年终总结！",
             "date": [
@@ -49,7 +63,8 @@
                 31
             ],
             "tags": [
-                "生活"
+                "生活",
+                "杂谈"
             ],
             "cover": true,
             "hidden_until": "date"

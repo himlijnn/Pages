@@ -54,12 +54,12 @@ const pageDescription = description ?? SITE.homeTitle;
         <link rel="alternate icon" type="image/png" href="/favicon.png" />
         <link rel="sitemap" href="/sitemap.xml" />
 
-        <!-- 字体：Noto Sans / Noto Sans SC / Noto Sans Mono / Zilla Slab Highlight Bold -->
+        <!-- 首页主标题展示字体：Zilla Slab Highlight Bold；正文字体遵循 Primer 默认设定 -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Zilla+Slab+Highlight:wght@700&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Zilla+Slab+Highlight:wght@700&display=swap"
         />
 
         <script is:inline>
@@ -165,7 +165,9 @@ const pageDescription = description ?? SITE.homeTitle;
                     if (!btn) return;
                     const box = getScrollBox();
                     const scrollY = box ? box.scrollTop : window.scrollY;
-                    btn.classList.toggle('is-visible', scrollY > 240);
+                    const scrolledDown = scrollY > 240;
+                    btn.classList.toggle('is-visible', scrolledDown);
+                    document.documentElement.classList.toggle('is-scrolled-down', scrolledDown);
                 };
 
                 window.addEventListener('scroll', updateBackToTop, { passive: true });
@@ -182,6 +184,7 @@ const pageDescription = description ?? SITE.homeTitle;
                 window.addEventListener('blog-sheet-change', () => {
                     window.setTimeout(updateBackToTop, 60);
                 });
+                document.addEventListener('astro:after-swap', updateBackToTop);
                 document.addEventListener('astro:page-load', updateBackToTop);
 
                 document.addEventListener('click', (e) => {

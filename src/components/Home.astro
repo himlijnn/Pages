@@ -250,10 +250,13 @@ function formatRelativeDate(date: Date): string {
             );
 
             let touchY = 0;
+            let touchStartScrollTop = 0;
             document.addEventListener(
                 'touchstart',
                 (e) => {
                     touchY = e.touches[0]?.clientY ?? 0;
+                    const sheet = document.getElementById('blog-sheet');
+                    touchStartScrollTop = sheet ? sheet.scrollTop : 0;
                 },
                 { passive: true },
             );
@@ -269,7 +272,12 @@ function formatRelativeDate(date: Date): string {
                         'true';
                     if (!isOpen && dy > 48) {
                         setSheet(true, true);
-                    } else if (isOpen && sheet.scrollTop <= 0 && dy < -48) {
+                    } else if (
+                        isOpen &&
+                        touchStartScrollTop <= 2 &&
+                        sheet.scrollTop <= 0 &&
+                        dy < -64
+                    ) {
                         setSheet(false, true);
                     }
                 },
