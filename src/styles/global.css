@@ -827,7 +827,7 @@ html[data-blog-open='true'] .blog-sheet {
     line-height: var(--text-body-lineHeight-medium, 1.5);
     overflow-wrap: anywhere;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -1163,10 +1163,6 @@ html[data-color-mode='dark'] .blog__pager [aria-current='page'] {
 
     .blog__grid {
         column-count: 1;
-    }
-
-    .blog-card__excerpt {
-        -webkit-line-clamp: 2;
     }
 
     .post-page__meta,

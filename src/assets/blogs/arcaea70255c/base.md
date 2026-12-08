@@ -18,7 +18,7 @@ v70 = std::string::insert((int)&v267, 0, "img/1080/konzetsu/chained-invade-title
 ```
 
 进入 `sub_EF9B28`，将函数改为：
-```armasm
+```asm
 MOV     W0, #1
 RET
 ```
@@ -44,7 +44,7 @@ if ( ((*(__int64 (__fastcall **)(__int64, int *))(*(_QWORD *)v124 + 264LL))(v124
 
 Strings 搜索 `Random`，查看所在函数 `sub_C1E084` 的 xref，修改调用处上方的判断，将 `CBZ` 指令改为 `B`：
 
-```armasm
+```asm
 CBZ     W8, loc_14A8DE0
 ```
 
@@ -52,7 +52,7 @@ CBZ     W8, loc_14A8DE0
 
 Immediate Value 搜索 0x2327（整数 8999），此处将潜力值与 8999 比较：
 
-```armasm
+```asm
 LDR     X0, [X19,#qword_1BD8690@PAGEOFF]
 BL      sub_1080370
 LDR     W8, [X0,#0x44]
@@ -86,13 +86,13 @@ return v9 >= (int)std::stoi(v8, 0LL, 10LL);
 
 计算后返回步数求和值与设定值的比较结果；此处进行比较：
 
-```armasm
+```asm
 CMP     W20, W0
 B.GE    def_1520DA8 
 ```
 因此一个可行的修改方式是将求和结果与 0 比较：
 
-```armasm
+```asm
 CMP     W20, WZR
 B.GE    def_1520DA8 
 ```

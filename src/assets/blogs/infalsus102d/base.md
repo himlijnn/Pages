@@ -46,7 +46,7 @@ public static bool Init()
 
 依旧先替换 steam_api64.dll，预料之内的启动失败。用 IDA 反编译 GameAssembly.dll，根据经验找到 `Steamworks_SteamAPI$$Init` 函数，将其修改为与上文 C# 部分相同的逻辑：
 
-```x86asm
+```asm
 mov     eax, 1
 retn
 ```
@@ -75,7 +75,7 @@ public static void TestIfAvailableClient()
 ```
 
 函数做了一些检查；切换回 IDA 修改这个函数使其直接返回，绕过所有检查：
-```x86asm
+```asm
 retn
 ```
 
@@ -137,7 +137,7 @@ public const ESteamAPIInitResult k_ESteamAPIInitResult_OK = 0;
 ```
 
 修改这个函数使其永远返回 0：
-```x86asm
+```asm
 mov     eax, 0
 retn
 ```
