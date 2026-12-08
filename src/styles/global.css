@@ -1164,17 +1164,6 @@ html[data-color-mode='dark'] .blog__pager [aria-current='page'] {
     .blog__grid {
         column-count: 1;
     }
-
-    .post-page__meta,
-    .blog-card__meta {
-        font-size: var(--text-body-size-medium, 0.875rem);
-    }
-
-    .primer-label {
-        font-size: var(--text-body-size-medium, 0.875rem);
-        line-height: 20px;
-        padding: 0 8px;
-    }
 }
 
 /* 小屏手机（< 544px，Primer sm） */
@@ -1478,6 +1467,19 @@ html[data-color-mode='dark'] .primer-label--purple { border-color: var(--display
 html[data-color-mode='dark'] .primer-label--indigo { border-color: var(--display-indigo-borderColor-emphasis); }
 html[data-color-mode='dark'] .primer-label--auburn { border-color: var(--display-auburn-borderColor-emphasis); }
 html[data-color-mode='dark'] .primer-label--brown { border-color: var(--display-brown-borderColor-emphasis); }
+
+@media (max-aspect-ratio: 1/1), (max-width: 767px) {
+    .post-page__meta,
+    .blog-card__meta {
+        font-size: var(--text-body-size-medium, 0.875rem);
+    }
+
+    .primer-label {
+        font-size: var(--text-body-size-medium, 0.875rem);
+        line-height: 20px;
+        padding: 0 8px;
+    }
+}
 
 /* GitHub Markdown 正文排版（完全遵循 Primer / GitHub 标准字号 1rem） */
 .article-body,
