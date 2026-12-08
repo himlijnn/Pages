@@ -565,7 +565,7 @@ html[data-home='false'] .site-main > .wrap {
 .recent-card__date {
     flex: 0 0 auto;
     color: rgba(255, 255, 255, 0.82);
-    font-size: 1rem;
+    font-size: inherit;
 }
 
 .home-more-btn {
