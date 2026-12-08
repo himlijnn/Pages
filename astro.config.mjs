@@ -32,6 +32,9 @@ export default defineConfig({
                 light: 'github-light',
                 dark: 'github-dark-dimmed',
             },
+            langAlias: {
+                armasm: 'asm',
+            },
         },
     },
     vite: {

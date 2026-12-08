@@ -1168,6 +1168,17 @@ html[data-color-mode='dark'] .blog__pager [aria-current='page'] {
     .blog-card__excerpt {
         -webkit-line-clamp: 2;
     }
+
+    .post-page__meta,
+    .blog-card__meta {
+        font-size: var(--text-body-size-medium, 0.875rem);
+    }
+
+    .primer-label {
+        font-size: var(--text-body-size-medium, 0.875rem);
+        line-height: 20px;
+        padding: 0 8px;
+    }
 }
 
 /* 小屏手机（< 544px，Primer sm） */
@@ -2033,10 +2044,12 @@ html[data-color-mode='dark'] .astro-code span {
     align-items: flex-end;
 }
 
-.post-pager__card:hover {
+.post-pager__card:hover,
+.post-pager__card:focus-visible {
     border-color: var(--card-border-hover);
     background-color: var(--bgColor-muted);
     box-shadow: var(--shadow-float-sm);
+    outline: none;
 }
 
 .post-pager__dir {
@@ -2066,6 +2079,12 @@ html[data-color-mode='dark'] .astro-code span {
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 100%;
+    transition: color 0.15s ease;
+}
+
+.post-pager__card:hover .post-pager__title,
+.post-pager__card:focus-visible .post-pager__title {
+    color: var(--fgColor-accent);
 }
 
 @media (max-width: 767px) {
