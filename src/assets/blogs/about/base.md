@@ -6,7 +6,10 @@
     </div>
 </div>
 
-李津；自由职业者，现居中国大陆。
+- 李津（lijnn）
+- 现居中国大陆
+- 自由职业者，轻度开发者
+- 开发环境为 Windows 10 和 Fedora
 
 本站是基于 Astro 搭建的静态网站，由 Cloudflare Pages 提供服务。
 
