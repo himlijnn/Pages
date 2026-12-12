@@ -1,0 +1,13 @@
+---
+import PageShell from '../../components/PageShell.astro';
+import ToolsHub, { type ToolItem } from '../../react/ToolsHub';
+import toolListData from '../../assets/tools/toollist.json';
+
+const tools = (toolListData.tools ?? []) as ToolItem[];
+---
+
+<PageShell title="工具" description="常用开发与效率小工具" article={true}>
+    <section class="post-page tools-page">
+        <ToolsHub client:load tools={tools} />
+    </section>
+</PageShell>

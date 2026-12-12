@@ -1,0 +1,47 @@
+---
+import { ArrowLeftIcon } from '@primer/octicons-react';
+import PageShell from '../../components/PageShell.astro';
+import CodecTool from '../../react/CodecTool';
+import toolListData from '../../assets/tools/toollist.json';
+import { getTagTone } from '../../utils/tagTone';
+
+const meta = toolListData.tools.find((t) => t.id === 'codec');
+const title = meta?.title ?? '编解码与哈希';
+const description = meta?.description ?? 'Base64 / URL / Hex 编解码与 SHA-256 计算';
+const tags = meta?.tags ?? [];
+---
+
+<PageShell title={title} description={description || undefined} article={true}>
+    <section class="post-page">
+        <a
+            class="post-page__back"
+            href="/tools"
+            aria-label="返回工具列表"
+            title="返回工具列表"
+        >
+            <ArrowLeftIcon size={18} />
+        </a>
+
+        <header class="post-page__head primer-enter" style="animation-delay: 40ms;">
+            <h1 class="post-page__title">{title}</h1>
+            {(description || tags.length > 0) && (
+                <div class="post-page__meta">
+                    {description && <span>{description}</span>}
+                    {tags.length > 0 && (
+                        <div class="post-page__tags">
+                            {tags.map((tag) => (
+                                <span class={`primer-label primer-label--${getTagTone(tag)}`}>
+                                    {tag}
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+        </header>
+
+        <div class="primer-enter" style="animation-delay: 80ms;">
+            <CodecTool client:load />
+        </div>
+    </section>
+</PageShell>

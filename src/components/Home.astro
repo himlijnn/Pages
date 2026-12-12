@@ -191,7 +191,7 @@ function formatRelativeDate(date: Date): string {
                     open ? 'true' : 'false',
                 );
                 sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-                document.title = open ? '博客 | lijnn' : "lijnn's blog";
+                document.title = open ? '博客 | lijnn\'s blog!' : "lijnn's blog";
                 const target = open ? '/blogs' : '/';
                 if (push && window.location.pathname.replace(/\/+$/, '') !== target) {
                     window.history.pushState({ blogOpen: open }, '', target);
@@ -290,6 +290,7 @@ function formatRelativeDate(date: Date): string {
         id="blog-sheet"
         class="blog-sheet"
         aria-hidden={initialBlogOpen ? 'false' : 'true'}
+        data-nosnippet={initialBlogOpen ? undefined : true}
     >
         <div class="wrap page-content">
             <PostList client:load posts={postItems} />

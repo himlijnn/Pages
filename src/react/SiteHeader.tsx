@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@primer/react';
-import { MoonIcon, SunIcon } from '@primer/octicons-react';
+import { MoonIcon, RssIcon, SunIcon } from '@primer/octicons-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NAV, SITE } from '../config';
 import { getMode, toggleTheme, type Mode } from '../scripts/theme';
@@ -210,19 +210,32 @@ export default function SiteHeader() {
                         aria-hidden="true"
                     />
                 </div>
-                <button
-                    type="button"
-                    className="site-top__theme-btn"
-                    aria-label={mode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'}
-                    title={mode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'}
-                    onClick={(e) => {
-                        const next: Mode = mode === 'dark' ? 'light' : 'dark';
-                        setMode(next);
-                        void toggleTheme(e);
-                    }}
-                >
-                    {mode === 'dark' ? <MoonIcon size={20} /> : <SunIcon size={20} />}
-                </button>
+                <div className="site-top__actions">
+                    <a
+                        href="/rss.xml"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-astro-reload
+                        className="site-top__action site-top__rss-btn"
+                        aria-label="RSS 订阅"
+                        title="RSS 订阅"
+                    >
+                        <RssIcon size={20} />
+                    </a>
+                    <button
+                        type="button"
+                        className="site-top__action site-top__theme-btn"
+                        aria-label={mode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'}
+                        title={mode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'}
+                        onClick={(e) => {
+                            const next: Mode = mode === 'dark' ? 'light' : 'dark';
+                            setMode(next);
+                            void toggleTheme(e);
+                        }}
+                    >
+                        {mode === 'dark' ? <MoonIcon size={20} /> : <SunIcon size={20} />}
+                    </button>
+                </div>
             </nav>
         </ThemeProvider>
     );

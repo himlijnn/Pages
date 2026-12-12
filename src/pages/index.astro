@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Home from '../components/Home.astro';
+import { SITE } from '../config';
 ---
 
-<BaseLayout isHome={true}>
+<BaseLayout isHome={true} description={SITE.homeDescription}>
     <Home />
 </BaseLayout>

@@ -1,0 +1,47 @@
+---
+import { ArrowLeftIcon } from '@primer/octicons-react';
+import PageShell from '../../components/PageShell.astro';
+import ArcaeaUnTool from '../../react/ArcaeaUnTool';
+import toolListData from '../../assets/tools/toollist.json';
+import { getTagTone } from '../../utils/tagTone';
+
+const meta = toolListData.tools.find((t) => t.id === 'arcaea-un');
+const title = meta?.title ?? 'Arcaea un 文件计算';
+const description = meta?.description ?? '';
+const tags = meta?.tags ?? [];
+---
+
+<PageShell title={title} description={description || undefined} article={true}>
+    <section class="post-page">
+        <a
+            class="post-page__back"
+            href="/tools"
+            aria-label="返回工具"
+            title="返回工具"
+        >
+            <ArrowLeftIcon size={18} />
+        </a>
+
+        <header class="post-page__head primer-enter" style="animation-delay: 40ms;">
+            <h1 class="post-page__title">{title}</h1>
+            {(description || tags.length > 0) && (
+                <div class="post-page__meta">
+                    {description && <span>{description}</span>}
+                    {tags.length > 0 && (
+                        <div class="post-page__tags">
+                            {tags.map((tag) => (
+                                <span class={`primer-label primer-label--${getTagTone(tag)}`}>
+                                    {tag}
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+        </header>
+
+        <div class="primer-enter" style="animation-delay: 80ms;">
+            <ArcaeaUnTool client:load />
+        </div>
+    </section>
+</PageShell>

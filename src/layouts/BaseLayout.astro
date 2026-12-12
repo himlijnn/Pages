@@ -30,7 +30,7 @@ const pageTitle =
         : title
           ? `${title}${SITE.titleSuffix}`
           : SITE.homeTitle;
-const pageDescription = description ?? SITE.homeTitle;
+const pageDescription = description ?? SITE.homeDescription;
 ---
 
 <!doctype html>
@@ -53,6 +53,7 @@ const pageDescription = description ?? SITE.homeTitle;
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="alternate icon" type="image/png" href="/favicon.png" />
         <link rel="sitemap" href="/sitemap.xml" />
+        <link rel="alternate" type="application/rss+xml" title={SITE.homeTitle} href="/rss.xml" />
 
         <!-- 首页主标题展示字体：Zilla Slab Highlight Bold；正文字体遵循 Primer 默认设定 -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />

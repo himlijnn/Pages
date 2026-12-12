@@ -208,6 +208,7 @@ export default function PostList({ posts }: Props) {
                             <TextInput
                                 leadingVisual={SearchIcon}
                                 value={query}
+                                maxLength={65535}
                                 onChange={(e) => {
                                     setQuery(e.target.value);
                                 }}
