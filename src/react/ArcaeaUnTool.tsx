@@ -133,7 +133,7 @@ export default function ArcaeaUnTool() {
                         setFileName('');
                         setXml(e.target.value);
                     }}
-                    placeholder={"输入内容或上传文件\n<key>aegleseeker_challenge|0|102</key>\n<integer>1</integer>\n…"}
+                    placeholder={"输入内容或上传文件\n<key>aegleseeker|2|103</key>\n<integer>1</integer>\n…"}
                     spellCheck={false}
                 />
             </div>
@@ -170,7 +170,7 @@ export default function ArcaeaUnTool() {
                     rows={5}
                     value={result}
                     readOnly
-                    placeholder={"Z-A 降序排列并拼接为 key&value$\naegleseeker_challenge|0|102&1$\n…"}
+                    placeholder={"Z-A 降序排列并拼接为 key&value$\naegleseeker|2|103&1$\n…"}
                     spellCheck={false}
                 />
 

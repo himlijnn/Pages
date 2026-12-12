@@ -1,5 +1,13 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
+import toolListData from '../assets/tools/toollist.json';
+
+interface ToolListEntry {
+    id: string;
+    idx?: number;
+    has_page: boolean;
+    href?: string;
+}
 
 export const GET: APIRoute = async ({ site }) => {
     const base = (site ?? new URL('https://lijnn.fyi')).href.replace(/\/+$/, '');
@@ -19,11 +27,21 @@ export const GET: APIRoute = async ({ site }) => {
         })
     ).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
+    const toolPages = ((toolListData.tools ?? []) as ToolListEntry[])
+        .filter((t) => t.has_page)
+        .sort((a, b) => (b.idx ?? 0) - (a.idx ?? 0))
+        .map((t) => {
+            const path = (t.href ?? `/tools/${t.id}`).replace(/\/+$/, '');
+            return `${base}${path}/`;
+        });
+
     const urls = [
         `${base}/`,
-        `${base}/about/`,
+        `${base}/tools/`,
+        ...toolPages,
         `${base}/blogs/`,
         ...posts.map((post) => `${base}/blogs/${post.id}/`),
+        `${base}/about/`,
     ];
 
     const xml = [
