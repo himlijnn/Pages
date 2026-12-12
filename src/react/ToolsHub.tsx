@@ -255,7 +255,7 @@ export default function ToolsHub({ tools }: Props) {
             </div>
 
             {filtered.length === 0 ? (
-                <p className="blog__empty">没有匹配的工具。</p>
+                <p className="blog__empty">这里什么也没有</p>
             ) : (
                 <div className="tools-grid">
                     {filtered.map((tool, idx) =>
